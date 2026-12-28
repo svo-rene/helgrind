@@ -41,7 +41,9 @@ Alles steht in `fragen.json`. Ein neues Thema kommt in die Liste `themen`, seine
 Überall möglich: `code` für einen abgesetzten Block. Bei `auswahl` erklärt `irrtum` den Denkfehler hinter einer Falschantwort, zum Beispiel `{"1": "Du hast …"}`. Pflicht: `frage` und `erklaerung`.
 
 Aufgaben mit immer neuen Zahlen stehen als Vorlagen in `aufgaben.js`.
-Mit `#klasse9-sql-ki` am Ende der Adresse sind Klasse und Themen vorausgewählt.
+Mit `#klasse9-sql-ki` am Ende der Adresse sind Fach, Klasse und Lernbereiche vorausgewählt, der Link führt direkt zur Wahl des ersten Skills. In einem Lauf kommen nur Fragen aus einem Fach vor.
+
+Die Hinweise im ersten Lauf stehen in `tafeln.js` unter `SCHULE`.
 
 ## Dateien
 
