@@ -17,6 +17,15 @@ function boden(t){
   return muster[t.name] = c.createPattern(m, 'repeat');
 }
 function ellipse(x, y, r, ry, f){ c.fillStyle = f; c.beginPath(); c.ellipse(x, y, r, ry, 0, 0, 7); c.fill(); }
+// Weicher Lichtschein, hellt auf, was darunter liegt
+const SCHEIN = {};
+function glanz(x, y, r, f, a = 1){
+  if(!SCHEIN[f]){ const l = SCHEIN[f] = leinwand(64, 64), g = l.getContext('2d'), v = g.createRadialGradient(32,32,1,32,32,32); v.addColorStop(0, f); v.addColorStop(.35, f+'88'); v.addColorStop(1, f+'00'); g.fillStyle = v; g.fillRect(0,0,64,64); }
+  const o = c.globalAlpha, m = c.globalCompositeOperation; c.globalAlpha = o*a; c.globalCompositeOperation = 'lighter'; c.drawImage(SCHEIN[f], x-r, y-r, r*2, r*2); c.globalAlpha = o; c.globalCompositeOperation = m;
+}
+// Einfarbige Fassung einer Figur, für leuchtende Umrisse
+const FARBIG = {};
+function farbig(typ, i, f){ const k = typ+i+f; if(!FARBIG[k]){ const l = FARBIG[k] = leinwand(220, 220), g = l.getContext('2d'); g.drawImage(BILD[typ][i].w, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = f; g.fillRect(0,0,220,220); } return FARBIG[k]; }
 function symbol(n, x, y, g){ if(ICON[n].complete) c.drawImage(ICON[n], x-g/2, y-g/2, g, g); }
 
 function male(){
@@ -30,15 +39,19 @@ function male(){
   raum(); 
   skillsUnten();
   for(const z of R.zonen) zoneBild(z);
-  for(const m of R.marken){ c.strokeStyle = m.elite ? ELITEN[m.elite].f : '#ff6a3d'; c.lineWidth = 3; const r = (m.elite ? 40 : 18)*Math.max(.1, 1-m.t); c.globalAlpha = .8; c.beginPath(); c.ellipse(m.x, m.y, r, r*.6, 0, 0, 7); c.stroke(); c.globalAlpha = 1; }
+  for(const m of R.marken){ c.strokeStyle = m.elite || m.bonus ? ELITEN[m.elite?.[0] || m.bonus].f : '#ff6a3d'; c.lineWidth = 3; const r = (m.elite ? 40 : 18)*Math.max(.1, 1-m.t); c.globalAlpha = .8; c.beginPath(); c.ellipse(m.x, m.y, r, r*.6, 0, 0, 7); c.stroke(); c.globalAlpha = 1; }
+  for(const e of R.gegner) if(kann(e, 'eis')){ glanz(e.x, e.y, EISRADIUS*1.25, '#3f9fc4', .35); c.strokeStyle = '#a9ecff'; c.lineWidth = 3; c.globalAlpha = .6; c.setLineDash([16,12]); c.lineDashOffset = -zeit*30; c.beginPath(); c.arc(e.x, e.y, EISRADIUS, 0, 7); c.stroke(); c.setLineDash([]); c.globalAlpha = 1; }
+  for(const n of R.netze){ const f = n.t < 0; if(f){ const k = 1+n.t*2; ellipse(n.x0+(n.x-n.x0)*k, n.y0+(n.y-n.y0)*k-Math.sin(k*3.14)*60, 9, 9, '#e8ecf4'); continue; } const r = n.r*Math.min(1, n.t*6); c.globalAlpha = Math.min(1, 5-n.t)*.85; ellipse(n.x, n.y, r, r*.9, '#c9d2e622'); c.strokeStyle = '#dfe6f4'; c.lineWidth = 2; c.beginPath(); for(let i=0;i<8;i++){ const a = i*.785; c.moveTo(n.x, n.y); c.lineTo(n.x+Math.cos(a)*r, n.y+Math.sin(a)*r*.9); } for(const q of [.35,.65,.95]) for(let i=0;i<=8;i++){ const a = i*.785, x = n.x+Math.cos(a)*r*q, y = n.y+Math.sin(a)*r*q*.9; i ? c.quadraticCurveTo(n.x+Math.cos(a-.39)*r*q*.82, n.y+Math.sin(a-.39)*r*q*.74, x, y) : c.moveTo(x, y); } c.stroke(); c.globalAlpha = 1; }
+  for(const e of R.gegner) if(e.typ === 'heiler' || e.typ === 'rufer'){ const f = e.typ === 'heiler' ? '#4fe08a' : '#b46cff', p = Math.max(0, e.puls||0); if(e.typ === 'heiler'){ c.strokeStyle = f; c.globalAlpha = .35+p*.6; c.lineWidth = 3; c.setLineDash([6,10]); c.beginPath(); c.arc(e.x, e.y, 230, 0, 7); c.stroke(); c.setLineDash([]); c.globalAlpha = 1; } glanz(e.x, e.y-10, 70+p*140, f, .45+p*.4); }
   for(const d of R.dinge) ding(d);
   for(const k of R.kugeln){ const y = k.y-8+Math.sin(zeit*5+k.x)*2; if(k.art === 'xp'){ c.fillStyle = '#7fe0c8'; c.beginPath(); c.moveTo(k.x,y-8); c.lineTo(k.x+6,y); c.lineTo(k.x,y+8); c.lineTo(k.x-6,y); c.fill(); c.fillStyle = '#e4fff6'; c.fillRect(k.x-3,y-3,3,3); } else if(k.art === 'gold'){ ellipse(k.x,y,8,8,'#b9812a'); ellipse(k.x-1,y-1,6,6,'#f4c752'); } else { ellipse(k.x,y,10,10,'#2a0d0a'); ellipse(k.x,y,8,8,'#d8402f'); ellipse(k.x-3,y-3,2.5,2.5,'#ffd6cc'); } }
   const alle = [...R.gegner, P, ...R.pfeiler.map(p => (p.saeule = true, p))].sort((a, b) => a.y-b.y);
   for(const e of alle) e === P ? held() : e.saeule ? saeule(e) : gegnerBild(e);
   skillsOben();
-  for(const q of R.schuesse){ ellipse(q.x, q.y+14, 7, 4, '#0006'); ellipse(q.x, q.y, 10, 10, '#9af0ff66'); ellipse(q.x, q.y, 6, 6, '#e8fdff'); }
+  for(const q of R.schuesse){ ellipse(q.x, q.y+14, 7, 4, '#0006'); glanz(q.x, q.y, 26, '#5cd8f0', .9); ellipse(q.x, q.y, 6, 6, '#e8fdff'); }
+  for(const z of R.blitze) for(const [x, y] of z.pf) glanz(x, y, 60, '#ffd84a', .7);
   for(const z of R.blitze){ for(const [f, l] of [['#ffe97a88',9],['#fffbe0',3]]){ c.strokeStyle = f; c.lineWidth = l; c.lineJoin = 'round'; c.beginPath(); z.pf.forEach(([x, y], i) => { if(i){ const [a, d] = z.pf[i-1]; c.lineTo((a*2+x)/3+zf(14,-14), (d*2+y)/3+zf(14,-14)); c.lineTo((a+x*2)/3+zf(14,-14), (d+y*2)/3+zf(14,-14)); c.lineTo(x, y); } else c.moveTo(x, y); }); c.stroke(); } }
-  for(const p of R.teilchen){ if(p.ring){ c.strokeStyle = p.f; c.globalAlpha = Math.min(1, p.t*3); c.lineWidth = 6; c.beginPath(); c.arc(p.x, p.y, p.ring*(1-p.t*1.6), 0, 7); c.stroke(); c.globalAlpha = 1; } else { c.fillStyle = p.f; c.fillRect(p.x-p.r/2, p.y-p.r/2, p.r, p.r); } }
+  for(const p of R.teilchen){ if(p.ring){ c.strokeStyle = p.f; c.globalAlpha = Math.min(1, p.t*3); c.lineWidth = 6; c.beginPath(); c.arc(p.x, p.y, p.ring*(1-p.t*1.6), 0, 7); c.stroke(); c.globalAlpha = 1; } else { c.globalAlpha = Math.min(1, p.t*4); c.fillStyle = p.f; c.beginPath(); c.arc(p.x, p.y, p.r*.6, 0, 7); c.fill(); c.globalAlpha = 1; } }
   c.textAlign = 'center'; for(const t of R.texte){ c.globalAlpha = Math.min(1, t.t*3); c.font = `800 ${t.g}px "Alegreya Sans",sans-serif`; c.lineWidth = 4; c.strokeStyle = '#0a0f0e'; c.strokeText(t.s, t.x, t.y); c.fillStyle = t.f; c.fillText(t.s, t.x, t.y); } c.globalAlpha = 1;
   c.setTransform(DPR,0,0,DPR,0,0); const px = b*KAM.mx+(P.x-kx)*s, py = h/2+(P.y-ky)*s, g = Math.max(b, h)*2; c.drawImage(vignette, px-g/2, py-g/2, g, g);
   if(modus === 'spiel' && R.aktiv && R.gegner.length < 7 && !R.rest) for(const e of R.gegner){ const x = b/2+(e.x-kx)*s, y = h/2+(e.y-ky)*s; if(x<0||y<0||x>b||y>h){ const a = Math.atan2(y-py, x-px); c.save(); c.translate(klemm(x,26,b-26), klemm(y,26,h-26)); c.rotate(a); c.fillStyle = '#ff6a3d'; c.beginPath(); c.moveTo(14,0); c.lineTo(-8,-11); c.lineTo(-8,11); c.fill(); c.restore(); } }
@@ -65,6 +78,8 @@ function raum(){
 }
 function saeule(p){ const t = thema(); ellipse(p.x+10, p.y+10, p.r*1.15, p.r*.75, '#0006'); c.fillStyle = t.wandS; c.fillRect(p.x-p.r*.8, p.y-88, p.r*1.6, 92); ellipse(p.x, p.y+4, p.r*.8, p.r*.45, t.wandS); c.fillStyle = t.wand; c.fillRect(p.x-p.r*.8, p.y-88, p.r*.95, 92); ellipse(p.x-p.r*.32, p.y+4, p.r*.47, p.r*.36, t.wand); c.fillStyle = t.wandO; c.fillRect(p.x-p.r*.8, p.y-88, 7, 90); ellipse(p.x, p.y-88, p.r, p.r*.55, t.wandS); ellipse(p.x, p.y-94, p.r, p.r*.55, t.wandO); }
 function held(){
+  for(const [x, y, t, d] of P.spur||[]){ c.globalAlpha = t*1.6; maleHeld(c, x, y+12, zeit, true, d); c.globalAlpha = 1; } if(P.dash > 0) glanz(P.x, P.y-14, 80, '#7fd0c0', .9);
+  glanz(P.x, P.y-10, 120, '#ffb26b', .3); if(P.lahm > 0) glanz(P.x, P.y-6, 60, '#7fd8ff', .8);
   if(P.unverwundbar > 0 && Math.sin(zeit*50) > .4) c.globalAlpha = .55; maleHeld(c, P.x, P.y+12, zeit, P.laeuft, P.dir); c.globalAlpha = 1;
 }
 function zonePfad(z, k=1){
@@ -85,12 +100,28 @@ function zoneBild(z){
   else { zonePfad(z); const an = z.t < z.warn+z.nach; c.fillStyle = `rgba(${f},${an ? .55+.12*Math.sin(zeit*20) : .85*Math.max(0, 1-(z.t-z.warn-z.nach)/.22)})`; c.fill('evenodd'); if(an){ c.strokeStyle = eis ? '#f2fdff' : '#ffd07a'; c.lineWidth = 5; c.stroke(); } }
   c.restore();
 }
+const GEGNERNAME = { schleim:'Schleim', skelett:'Skelett', schuetze:'Kultist', brocken:'Golem', maus:'Fledermaus', zuender:'Zünder', schild:'Schildwächter', spinne:'Netzspinne', springer:'Springer', heiler:'Schamane', rufer:'Totenrufer' };
 function gegnerBild(e){
-  const flug = e.typ === 'maus' ? 16 : 0, h = Math.abs(Math.sin(e.ph*(e.typ === 'schleim' ? 5 : 8)))*(e.typ === 'schleim' ? 5 : 3), g = e.r*(e === R.boss ? 3.1 : 2.75), f = Math.sin(e.ph*(e.typ === 'maus' ? 16 : 8)) > 0 ? 1 : 0;
-  ellipse(e.x+e.r*.2, e.y+e.r*.55, e.r*1.05, e.r*.5, '#0007');
-  if(e.elite){ c.strokeStyle = ELITEN[e.elite].f; c.lineWidth = 4; c.globalAlpha = .7+.3*Math.sin(zeit*6); c.beginPath(); c.ellipse(e.x, e.y+e.r*.5, e.r*1.35, e.r*.75, 0, 0, 7); c.stroke(); c.globalAlpha = 1; }
-  c.save(); c.translate(e.x, e.y+e.r*.6-h-flug); if(e.dir < 0) c.scale(-1, 1); const b = BILD[e.typ][f]; c.drawImage(b.n, -g/2*1.1, -g*1.02, g*1.1, g*1.1); if(e.weiss > 0){ c.globalAlpha = .38; c.drawImage(b.w, -g/2*1.1, -g*1.02, g*1.1, g*1.1); c.globalAlpha = 1; } if(e.kalt > 0){ c.globalAlpha = .22; ellipse(0, -g*.42, g*.38, g*.42, '#8fdcf0'); c.globalAlpha = 1; } c.restore();
-  if(e.elite){ const b = e.r*2.2, y = e.y-g*.95; c.fillStyle = '#0a0f0e'; c.fillRect(e.x-b/2-2, y-2, b+4, 9); c.fillStyle = ELITEN[e.elite].f; c.fillRect(e.x-b/2, y, b*Math.max(0, e.hp/e.max), 5); c.font = '700 15px "Alegreya Sans",sans-serif'; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = '#0a0f0e'; c.strokeText(ELITEN[e.elite].name, e.x, y-6); c.fillText(ELITEN[e.elite].name, e.x, y-6); }
+  const boss = e === R.boss, flug = e.typ === 'maus' ? 16 : e.hoch || 0, sch = e.typ === 'schleim', welle = Math.abs(Math.sin(e.ph*(sch ? 5 : 8))), h = welle*(sch ? 7 : 3), g = e.r*(boss ? 3.1 : 2.75), i = Math.sin(e.ph*(e.typ === 'maus' ? 16 : 8)) > 0 ? 1 : 0;
+  const da = boss ? 1 : Math.min(1, (e.da||0)*4), f = e.elite ? ELITEN[e.elite[Math.floor(zeit*1.2)%e.elite.length]].f : e.bonus ? ELITEN[e.bonus].f : null;
+  ellipse(e.x+e.r*.2, e.y+e.r*.55, e.r*1.05*da, e.r*.5*da, '#0008');
+  if(f) glanz(e.x, e.y, e.r*(e.elite ? 3.1 : 1.9), f, e.elite ? .55+.15*Math.sin(zeit*5) : .5);
+  if(boss) glanz(e.x, e.y-20, 190, ['#a8457c','#3fa9c4','#ff5a2b'][e.bossNr], .6+.12*Math.sin(zeit*3));
+  if(e.elite){ c.strokeStyle = f; c.lineWidth = 3; for(let k=0;k<2;k++){ const a = zeit*(k ? -1.4 : 1.1); c.beginPath(); for(let n=0;n<3;n++){ const w = a+n*2.094, q = e.r*(1.45+k*.28); c.moveTo(e.x+Math.cos(w)*q, e.y+e.r*.5+Math.sin(w)*q*.55); c.ellipse(e.x, e.y+e.r*.5, q, q*.55, 0, w, w+1.35); } c.stroke(); } }
+  c.save(); c.translate(e.x, e.y+e.r*.6-h-flug); c.scale(e.dir < 0 ? -1 : 1, 1); c.scale(da*(sch ? 1.08-.14*welle : 1), da*(sch ? .92+.16*welle : 1));
+  const b = BILD[e.typ][i], x = -g*.55, y = -g*1.02, w = g*1.1;
+  if(f){ const u = farbig(e.typ, i, f), q = e.elite ? 3.5 : 2; for(const [a, d] of [[-q,0],[q,0],[0,-q],[0,q]]) c.drawImage(u, x+a, y+d, w, w); }
+  c.drawImage(b.n, x, y, w, w);
+  if(kann(e, 'wut') && e.hp < e.max/2){ c.globalAlpha = .25+.15*Math.sin(zeit*16); c.drawImage(farbig(e.typ, i, '#ff3d1f'), x, y, w, w); c.globalAlpha = 1; }
+  if(e.kalt > 0){ c.globalAlpha = .4; c.drawImage(farbig(e.typ, i, '#8fdcf0'), x, y, w, w); c.globalAlpha = 1; }
+  if(e.weiss > 0){ c.globalAlpha = .55; c.drawImage(b.w, x, y, w, w); c.globalAlpha = 1; }
+  c.restore();
+  if(e.typ === 'schild'){ const a = e.blick, x = e.x+Math.cos(a)*e.r*.95, y = e.y-e.r*.35+Math.sin(a)*e.r*.55, b = e.block > 0; if(b) glanz(x, y, e.r*1.6, '#bfe0ff', .9); c.save(); c.translate(x, y); c.scale(Math.max(.35, Math.abs(Math.sin(a))*.6+.4), 1); form(c, new Path2D(`M0 ${-e.r*.85} L${e.r*.62} ${-e.r*.55} L${e.r*.55} ${e.r*.35} L0 ${e.r*.95} L${-e.r*.55} ${e.r*.35} L${-e.r*.62} ${-e.r*.55}Z`), b ? '#dcecff' : '#7f96b0', '#4a5c74', '#d5e4f5', 3, 3); c.fillStyle = '#f4c752'; c.beginPath(); c.arc(0, 0, e.r*.17, 0, 7); c.fill(); c.restore(); }
+  if(e.elite){
+    const l = e.r*2.6, o = e.y-g*1.08; for(let k=0;k<3;k++){ const a = zeit*2+k*2.094, z = (zeit*.9+k/3)%1; glanz(e.x+Math.cos(a)*e.r, e.y+e.r*.4-z*e.r*2.4, 9, f, 1-z); }
+    c.fillStyle = '#0a0f0e'; c.fillRect(e.x-l/2-2, o-2, l+4, 10); c.fillStyle = '#e2503c'; c.fillRect(e.x-l/2, o, l*Math.max(0, e.hp/e.max), 6);
+    c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = '#0a0f0e'; const t = `${GEGNERNAME[e.typ]}: ${e.elite.map(k => ELITEN[k].name).join(', ')}`; c.font = '700 16px "Alegreya Sans",sans-serif'; c.strokeText(t, e.x, o-8); c.fillStyle = ELITEN[e.elite[0]].f; c.fillText(t, e.x, o-8);
+  }
 }
 function ding(d){
   const s = Math.sin(zeit*2.5)*4;

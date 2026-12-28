@@ -6,61 +6,62 @@ const preisStufe = (n, reihe) => Math.round(45*Math.pow(1.53, n-1)*(1+.35*reihe)
 const preisWechsel = reihe => Math.round((reihe+1)*(25+12*L.level)/5)*5;
 
 /* Wirkungen (m) einer Verbesserung. Der Text entsteht daraus von selbst.
-   d Schaden, f Fläche, t Takt, n Anzahl, l Dauer, krit, elite: Anteile (0.3 = +30 %)
+   d Schaden, f Reichweite, t Angriffstempo, leben und lauf: Leben und Tempo des Helden, n Anzahl, l Dauer, krit, elite: Anteile (0.3 = +30 %)
    brenn, kalt, schock, knall, stoss, heil: besondere Treffer */
 const SKILLS = {
   wirbel:{ reihe:0, name:'Wirbelsturm', text:'Klingen kreisen dicht um dich und treffen alles in deiner Nähe.', schaden:38, radius:100,
-    spezial:[['Blutdurst',{heil:1}],['Lange Klingen',{f:.7}],['Sog der Klingen',{schock:1, d:.15}]] },
+    spezial:[['Blutdurst',{d:.15, heil:1}],['Lange Klingen',{f:.3}],['Sog der Klingen',{schock:1, d:.15}]] },
   feuer:{ reihe:0, name:'Heiliges Feuer', text:'Eine Feueraura verbrennt alles ringsum und langsam auch dich.', schaden:27, radius:145,
-    spezial:[['Innere Glut',{innen:1, d:.15}],['Nachbrennen',{brenn:1}],['Scheiterhaufen',{knall:1}]] },
-  frost:{ reihe:0, name:'Frostwirbel', text:'Unter dir entstehen Eiswirbel, die schaden und bremsen.', schaden:42, radius:120, takt:2.4, dauer:3, n:1, was:'Wirbel',
-    spezial:[['Doppelwirbel',{n:1}],['Splittereis',{knall:1}],['Ewiges Eis',{l:.7, f:.2}]] },
+    spezial:[['Innere Glut',{innen:1, d:.15}],['Nachbrennen',{d:.15, brenn:1}],['Scheiterhaufen',{d:.15, knall:1}]] },
+  frost:{ reihe:0, name:'Frostwirbel', text:'Unter dir entstehen Eiswirbel, die schaden und bremsen.', schaden:38, radius:120, takt:2.4, dauer:3, n:1, was:'Wirbel',
+    spezial:[['Doppelwirbel',{n:1}],['Splittereis',{d:.15, knall:1}],['Ewiges Eis',{l:.7, f:.1}]] },
   blitz:{ reihe:0, name:'Kettenblitz', text:'Ein Blitz springt von Gegner zu Gegner.', schaden:36, radius:310, takt:1.1, n:5, was:'Sprünge',
-    spezial:[['Lange Kette',{n:4}],['Schock',{schock:1}],['Überladung',{t:.4}]] },
-  gift:{ reihe:0, name:'Giftspur', text:'Wo du läufst, bleibt ätzendes Gift zurück.', schaden:40, radius:42, dauer:3,
-    spezial:[['Zäher Schleim',{l:1, kalt:1}],['Breite Spur',{f:1}],['Seuche',{knall:1}]] },
+    spezial:[['Lange Kette',{n:4}],['Schock',{d:.15, schock:1}],['Überladung',{t:.4}]] },
+  gift:{ reihe:0, name:'Giftspur', text:'Wo du läufst, bleibt ätzendes Gift zurück.', schaden:48, radius:42, dauer:3,
+    spezial:[['Zäher Schleim',{d:.15, l:1, kalt:1}],['Breite Spur',{f:.41}],['Seuche',{d:.15, knall:1}]] },
 
   sterne:{ reihe:1, name:'Sternenkreis', text:'Sterne ziehen in weitem Kreis um dich und rammen Gegner.', schaden:44, radius:155, n:3, was:'Sterne',
-    spezial:[['Mehr Sterne',{n:2}],['Schwere Sterne',{d:.4, stoss:1}],['Sternenstaub',{brenn:1}]] },
+    spezial:[['Mehr Sterne',{n:2}],['Schwere Sterne',{d:.4, stoss:1}],['Sternenstaub',{d:.15, brenn:1}]] },
   pfeile:{ reihe:1, name:'Zauberpfeile', text:'Pfeile suchen sich selbst den nächsten Gegner.', schaden:40, radius:46, takt:1, n:3, was:'Pfeile',
-    spezial:[['Salve',{n:2}],['Sprengpfeile',{f:1.5}],['Frostpfeile',{kalt:1, d:.2}]] },
+    spezial:[['Salve',{n:2}],['Sprengpfeile',{f:.58}],['Frostpfeile',{kalt:1, d:.2}]] },
   donner:{ reihe:1, name:'Donnerschritt', text:'Alle paar Schritte bebt unter dir der Boden.', schaden:62, radius:135, takt:.95,
-    spezial:[['Leichte Füße',{t:.45}],['Erdriss',{f:.7}],['Betäubender Schlag',{schock:1, stoss:1}]] },
+    spezial:[['Leichte Füße',{t:.45}],['Erdriss',{f:.3}],['Betäubender Schlag',{d:.15, schock:1, stoss:1}]] },
   nova:{ reihe:1, name:'Eisnova', text:'Ein Frostring breitet sich aus und bremst alles, was er trifft.', schaden:88, radius:195, takt:3, kalt:1,
-    spezial:[['Nachbeben',{t:.5}],['Tiefer Winter',{f:.6}],['Eissplitter',{knall:1}]] },
+    spezial:[['Nachbeben',{t:.5}],['Tiefer Winter',{f:.26}],['Eissplitter',{d:.15, knall:1}]] },
   bumerang:{ reihe:1, name:'Bumerang', text:'Fliegt in deine Laufrichtung und kommt zurück. Trifft auf beiden Wegen.', schaden:62, radius:38, takt:1.5, n:1, was:'Bumerang',
-    spezial:[['Zwillingswurf',{n:1}],['Riesenbumerang',{f:1.2}],['Blutige Kante',{heil:1, d:.15}]] },
+    spezial:[['Zwillingswurf',{n:1}],['Riesenbumerang',{f:.48}],['Blutige Kante',{heil:1, d:.15}]] },
 
   meteor:{ reihe:2, name:'Meteor', text:'Ein Meteor stürzt dorthin, wo die meisten Gegner stehen.', schaden:190, radius:125, takt:2.6, n:1, was:'Meteor',
-    spezial:[['Meteorschauer',{n:1}],['Weltenbrand',{brenn:1, d:.15}],['Großer Brocken',{f:.9}]] },
-  loch:{ reihe:2, name:'Schwarzes Loch', text:'Saugt Gegner zusammen und zermalmt sie.', schaden:100, radius:180, takt:6, dauer:3, n:1, was:'Loch',
-    spezial:[['Ereignishorizont',{f:.6}],['Zweites Loch',{n:1}],['Kollaps',{knall:1, schock:1}]] },
-  strahl:{ reihe:2, name:'Lichtstrahl', text:'Ein Strahl dreht sich um dich und schneidet durch alles hindurch.', schaden:70, radius:340, n:1, was:'Strahl',
-    spezial:[['Gegenstrahl',{n:1}],['Sengendes Licht',{brenn:1}],['Heilendes Licht',{heil:1, d:.15}]] },
+    spezial:[['Meteorschauer',{n:1}],['Weltenbrand',{brenn:1, d:.15}],['Großer Brocken',{f:.38}]] },
+  loch:{ reihe:2, name:'Schwarzes Loch', text:'Saugt Gegner zusammen und zermalmt sie.', schaden:86, radius:180, takt:6, dauer:3, n:1, was:'Loch',
+    spezial:[['Ereignishorizont',{f:.26}],['Zweites Loch',{n:1}],['Kollaps',{d:.15, knall:1, schock:1}]] },
+  strahl:{ reihe:2, name:'Lichtstrahl', text:'Ein Strahl dreht sich um dich und schneidet durch alles hindurch.', schaden:60, radius:340, n:1, was:'Strahl',
+    spezial:[['Gegenstrahl',{n:1}],['Sengendes Licht',{d:.15, brenn:1}],['Heilendes Licht',{heil:1, d:.15}]] },
   wolf:{ reihe:2, name:'Geisterwolf', text:'Ein Wolf jagt neben dir und reißt Gegner auf eigene Faust.', schaden:88, radius:62, n:1, was:'Wolf',
-    spezial:[['Rudelführer',{n:1}],['Blutspur',{heil:1, d:.15}],['Reißer',{krit:.25, elite:.4}]] },
-  minen:{ reihe:2, name:'Minenleger', text:'Beim Laufen legst du Minen, die bei Berührung explodieren.', schaden:165, radius:100, takt:.8, dauer:12,
-    spezial:[['Minenfeld',{t:.45}],['Sprengladung',{f:.7}],['Splitterminen',{schock:1, stoss:1}]] },
+    spezial:[['Rudelführer',{n:1}],['Blutspur',{heil:1, d:.15}],['Reißer',{d:.15, krit:.25, elite:.4}]] },
+  minen:{ reihe:2, name:'Minenleger', text:'Beim Laufen legst du Minen, die bei Berührung explodieren.', schaden:195, radius:100, takt:.8, dauer:12,
+    spezial:[['Minenfeld',{t:.45}],['Sprengladung',{f:.3}],['Splitterminen',{d:.15, schock:1, stoss:1}]] },
 
   atem:{ reihe:3, name:'Drachenatem', text:'Du speist Feuer in deine Laufrichtung.', schaden:170, radius:275,
-    spezial:[['Nachglühen',{brenn:1}],['Breites Maul',{f:.7}],['Drachenblut',{heil:1, d:.15}]] },
-  gewitter:{ reihe:3, name:'Gewittersturm', text:'Ununterbrochen schlagen Blitze in Gegner ringsum ein.', schaden:145, radius:62, takt:.4, n:1, was:'Blitz',
-    spezial:[['Dichte Wolken',{n:1}],['Hochspannung',{schock:1, d:.15}],['Kugelblitze',{f:1.2}]] },
+    spezial:[['Nachglühen',{d:.15, brenn:1}],['Breites Maul',{f:.3}],['Drachenblut',{heil:1, d:.15}]] },
+  gewitter:{ reihe:3, name:'Gewittersturm', text:'Ununterbrochen schlagen Blitze in Gegner ringsum ein.', schaden:130, radius:62, takt:.4, n:1, was:'Blitz',
+    spezial:[['Dichte Wolken',{n:1}],['Hochspannung',{schock:1, d:.15}],['Kugelblitze',{f:.48}]] },
   zeit:{ reihe:3, name:'Zeitriss', text:'Hält Gegner ringsum fast an und trifft sie alle auf einmal.', schaden:560, radius:560, takt:7, kalt:1,
-    spezial:[['Schneller Zeiger',{t:.45}],['Bruchstelle',{schock:1}],['Letzte Sekunde',{elite:.8}]] },
+    spezial:[['Schneller Zeiger',{t:.45}],['Bruchstelle',{d:.15, schock:1}],['Letzte Sekunde',{d:.15, elite:.8}]] },
   schatten:{ reihe:3, name:'Schattenzwilling', text:'Dein Schatten läuft dir hinterher und zerschneidet alles auf deiner Spur.', schaden:175, radius:135, n:1, was:'Schatten',
-    spezial:[['Dritter Mann',{n:1}],['Lange Schatten',{f:.7}],['Seelenraub',{heil:1, knall:1}]] },
+    spezial:[['Dritter Mann',{n:1}],['Lange Schatten',{f:.3}],['Seelenraub',{d:.15, heil:1, knall:1}]] },
   flut:{ reihe:3, name:'Flutwelle', text:'Eine breite Welle rollt in deine Laufrichtung und reißt alles mit.', schaden:420, radius:170, takt:3.4, n:1, was:'Welle',
     spezial:[['Rückströmung',{n:1}],['Eiskaltes Wasser',{kalt:1, d:.2}],['Springflut',{t:.4}]] }
 };
 // Auswahl bei den gewöhnlichen Stufen
-const STATTE = { kraft:['Kraft',{d:.28}], weite:['Weite',{f:.35}], tempo:['Tempo',{t:.18}], auge:['Scharfes Auge',{krit:.12}], jaeger:['Großwildjäger',{elite:.45}], saft:['Lebenssaft',{heil:.4}], m0:['Meister der Kraft',{d:.7}], m1:['Meister der Weite',{f:.9}], m2:['Meister des Tempos',{t:.45}] };
-const ANGEBOT = { 2:['kraft','weite','tempo'], 3:['kraft','auge','saft'], 5:['weite','tempo','jaeger'], 6:['kraft','auge','weite'], 8:['tempo','kraft','saft'], 9:['kraft','weite','jaeger'], 10:['m0','m1','m2'] };
+const STATTE = { kraft:['Kraft',{d:.28}], weite:['Weite',{f:.16}], tempo:['Schnelle Hände',{t:.18}], leben:['Lebenskraft',{leben:.1, d:.08}], lauf:['Flinke Füße',{lauf:.05, d:.08}], auge:['Scharfes Auge',{krit:.12, d:.08}], jaeger:['Großwildjäger',{elite:.4, d:.08}], saft:['Lebenssaft',{heil:.4, d:.1}], m0:['Meister der Kraft',{d:.7}], m1:['Meister der Weite',{f:.4, d:.15}], m2:['Meister des Tempos',{t:.45}] };
+const ANGEBOT = { 2:['kraft','weite','leben'], 3:['kraft','tempo','lauf'], 5:['weite','leben','auge'], 6:['kraft','lauf','jaeger'], 8:['tempo','weite','leben'], 9:['kraft','lauf','saft'], 10:['m0','m1','m2'] };
 const pr = v => '+'+Math.round(v*100)+' %';
 function modText(id, m){
   const k = SKILLS[id], a = [];
-  if(m.n) a.push(`+${m.n} ${m.n > 1 || k.was !== 'Blitz' ? k.was : 'Blitz je Schlag'}`); if(m.d) a.push(pr(m.d)+' Schaden'); if(m.f) a.push(pr(m.f)+' Fläche'); if(m.t) a.push(pr(m.t)+' Takt'); if(m.l) a.push(pr(m.l)+' Dauer');
-  if(m.krit) a.push(pr(m.krit)+' kritische Treffer'); if(m.elite) a.push(pr(m.elite)+' Schaden an Elite und Bossen'); if(m.innen) a.push('verletzt dich nicht mehr'); if(m.brenn) a.push('Getroffene brennen nach'); if(m.kalt) a.push('Getroffene werden gebremst');
+  if(m.n) a.push(`+${m.n} ${m.n > 1 || k.was !== 'Blitz' ? k.was : 'Blitz je Schlag'}`); if(m.d) a.push(pr(m.d)+' Schaden'); if(m.f) a.push(pr(m.f)+' Reichweite'); if(m.t) a.push(pr(m.t)+' Angriffstempo'); if(m.l) a.push(pr(m.l)+' Dauer');
+  if(m.leben) a.push(pr(m.leben)+' Leben'); if(m.lauf) a.push(pr(m.lauf)+' Lauftempo');
+  if(m.krit) a.push(pr(m.krit)+' Krit-Chance'); if(m.elite) a.push(pr(m.elite)+' Schaden an Elite und Bossen'); if(m.innen) a.push('verletzt dich nicht mehr'); if(m.brenn) a.push('Getroffene brennen nach'); if(m.kalt) a.push('Getroffene werden gebremst');
   if(m.schock) a.push('Getroffene erleiden 25 % mehr Schaden'); if(m.knall) a.push('Besiegte Gegner explodieren'); if(m.stoss) a.push('stößt Gegner zurück'); if(m.heil) a.push(m.heil < 1 ? 'Treffer heilen dich etwas' : 'Treffer heilen dich');
   return a.join(', ');
 }
@@ -75,7 +76,7 @@ let SM = {};                                      // Summe aller Verbesserungen 
 function berechneSkills(){
   SM = {};
   for(const p of L.plaetze) if(p){
-    const m = SM[p.skill] = { d:0, f:0, t:0, n:0, l:0, krit:0, elite:0, heil:0, nx:1, kalt:SKILLS[p.skill].kalt || 0 };
+    const m = SM[p.skill] = { d:0, f:0, t:0, n:0, l:0, krit:0, elite:0, heil:0, leben:0, lauf:0, nx:1, kalt:SKILLS[p.skill].kalt || 0 };
     const dazu = q => { for(const k in q) if(k === 'nx') m.nx *= q.nx; else m[k] = (m[k] || 0)+q[k]; };
     for(const w of (L.wahl[p.skill] || []).slice(0, p.stufe-1)) dazu(verbesserung(p.skill, w)[1]);
     for(const i of Object.values(L.items)) if(i?.leg && LEGENDEN[i.leg]?.skill === p.skill && LEGENDEN[i.leg].m) dazu(LEGENDEN[i.leg].m);
@@ -83,7 +84,7 @@ function berechneSkills(){
 }
 function wert(id){
   const k = SKILLS[id], m = SM[id], st = platzVon(id).stufe, rate = S.takt+m.t;
-  return { m, d:k.schaden*Math.pow(JE_STUFE, st-1)*(1+m.d)*kraft()*(k.takt ? 1 : 1+rate*.8), r:k.radius*Math.sqrt(1+S.flaeche+m.f), takt:(k.takt || 0)/(1+rate), n:((k.n || 0)+m.n)*m.nx, dauer:(k.dauer || 0)*(1+m.l) };
+  return { m, d:k.schaden*Math.pow(JE_STUFE, st-1)*(1+m.d)*kraft()*(k.takt ? 1 : 1+rate*.8), r:k.radius*(1+S.flaeche+m.f), takt:(k.takt || 0)/(1+rate), n:((k.n || 0)+m.n)*m.nx, dauer:(k.dauer || 0)*(1+m.l) };
 }
 
 /* ---------- Treffer mit den Eigenschaften des Skills ---------- */

@@ -3,7 +3,7 @@
 html,body{height:100%}
 body{margin:0;background:var(--stein);color:var(--hell);font:17px/1.45 "Alegreya Sans",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
 [hidden]{display:none!important}
-canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#feld{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
 h1,h2,h3{font-family:"Grenze Gotisch","Alegreya Sans",serif;font-weight:700;line-height:1.05;margin:0}
 h1{font-size:clamp(48px,7vw,76px)}h2{font-size:36px}h3{font-size:25px}p{margin:0}
 button,input{font:inherit;color:inherit}
@@ -30,6 +30,9 @@ button:disabled{cursor:default;opacity:.5}
 #boss{position:absolute;top:74px;left:50%;transform:translateX(-50%);width:min(560px,80vw);text-align:center}
 #boss b{font:700 24px "Grenze Gotisch",serif}
 #boss .balken{height:16px}#boss i{background:var(--glut)}
+#dashB{position:absolute;right:16px;bottom:16px;width:64px;height:64px;padding:12px;border-radius:50%;background:#0a0f0ecc;border:2px solid var(--gruen,#2f7f74);overflow:hidden;touch-action:none}
+#dashB i{position:absolute;inset:0;background:#0a0f0ecc;transform-origin:top;transform:scaleY(0)}
+@media(pointer:coarse){#dashB{width:84px;height:84px;padding:18px;right:22px;bottom:26px}}
 #skills{position:absolute;left:16px;bottom:14px;display:flex;gap:8px}
 #skills div{width:50px;height:50px;border-radius:7px;background:#0a0f0ecc;border:2px solid var(--stein3);position:relative}
 #skills svg{width:100%;height:100%;padding:6px}
@@ -87,10 +90,26 @@ button:disabled{cursor:default;opacity:.5}
 .item b{font-size:19px;line-height:1.15;color:var(--f)}
 .item ul{margin:4px 0;padding:0;list-style:none}
 .item .kraft{color:#ffc2a6;font-weight:700;line-height:1.25}
-.item .vgl{margin-top:auto;padding-top:9px;border-top:1px solid var(--stein3);font-size:15px;color:var(--matt)}
+.item .vgl{margin-top:8px;padding-top:9px;border-top:1px solid var(--stein3)}
+.item .vgl+button{margin-top:8px}.item>button:last-child,.item .vgl:has(+button:last-child){margin-top:auto}.item>button:last-child{margin-top:8px}
+.items{align-items:stretch}
+.vgl ul,.v{list-style:none;margin:4px 0 0;padding:0;font-size:16px;font-weight:500}
+.vgl li,.v li{display:flex;flex-wrap:wrap;gap:0 7px;line-height:1.35}
+.vgl li b,.v li b{margin-left:auto;font-size:16px;color:inherit;white-space:nowrap}
+.vgl i,.v i{font-style:normal}
+.vgl li.weg{flex-wrap:nowrap}
+.plus{color:#8fe3a8}.minus{color:#ff9c88}
+.reihe .v{flex-basis:100%;max-width:340px}
+.tausch{border-collapse:collapse;margin-top:10px;font-size:16px;width:100%;max-width:560px}
+.tausch th,.tausch td{text-align:left;padding:4px 12px 4px 0;border-bottom:1px solid var(--stein3);font-variant-numeric:tabular-nums}
+.puppe{display:grid;gap:8px;grid-template-columns:minmax(0,1fr) minmax(200px,.8fr) minmax(0,1fr);grid-template-areas:"helm m amulett" "schultern m ohrring" "brust m ring1" "arme m ring2" "waffe m beine" ". m fuesse"}
+.platz{flex-direction:row;gap:12px;padding:10px 12px}.platz svg{width:36px;height:36px;flex:none}.platz>div{display:grid;align-content:start}.platz ul{font-size:16px;line-height:1.3;margin:2px 0}.platz b{font-size:17px}
+.platz.leer{align-items:center;color:var(--matt)}
+.mitte{grid-area:m;text-align:center}.mitte canvas{width:min(180px,100%)}
+.summe{list-style:none;margin:6px 0 0;padding:0;text-align:left}.summe li{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid var(--stein3)}
 
 #tafel.buch{width:min(760px,100%);background:var(--seite);color:var(--tinte);border-color:#c4ccb2;box-shadow:0 0 0 6px #3e2b20,0 18px 40px #000a}
-.buch .klein{color:#52635a}
+.buch .klein{color:#52635a}.buch .item .klein{color:var(--matt)}
 .buch .frage{font-size:22px;line-height:1.3;font-weight:700;margin:6px 0 14px}
 .buch pre{background:#d6dcc4;border-radius:6px;padding:12px 14px;margin:0 0 14px;font:16px/1.5 ui-monospace,Consolas,monospace;overflow-x:auto}
 .antw{display:grid;gap:8px}
@@ -126,5 +145,6 @@ button:disabled{cursor:default;opacity:.5}
 .buch .buecher button{color:#fff;background:var(--f);display:grid;gap:4px;align-content:space-between;text-align:left;min-height:190px;padding:18px 14px 14px 24px;border-radius:4px 10px 10px 4px;box-shadow:inset 10px 0 0 #0003,inset 12px 0 0 #fff3;line-height:1.2}
 .buecher b{font-size:21px;font-weight:800;line-height:1.1;hyphens:auto}.buch h3{font-family:inherit;font-weight:800;font-size:21px}
 .buecher span{font-weight:500;font-size:16px}
+@media(max-width:640px){.puppe{grid-template-columns:minmax(0,1fr);grid-template-areas:"m" "helm" "schultern" "brust" "arme" "beine" "fuesse" "waffe" "amulett" "ohrring" "ring1" "ring2"}.mitte canvas{display:none}}
 @media(max-width:560px){.skillwahl,.fuenf{grid-template-columns:repeat(3,minmax(0,1fr))}.faecher{grid-template-columns:1fr;gap:4px}.faecher .wahl{margin-bottom:6px}.buecher{grid-template-columns:1fr}.buch .buecher button{min-height:96px}.karte{gap:8px}.karte button{font-size:0}.karte svg{width:26px;height:26px}.karte u.o{width:8px}.karte u.s{height:8px}}
 .start>.reihe:last-child{position:sticky;bottom:-24px;background:#0c1311;margin-top:14px;padding:10px 0 24px;z-index:1}

@@ -65,6 +65,34 @@ const MALER = {
     auge(c, 39, 56, 7, '#fff1c9'); auge(c, 61, 56, 7, '#fff1c9'); auge(c, 41, 58, 3.4, '#1a0b08'); auge(c, 59, 58, 3.4, '#1a0b08');
     c.strokeStyle = '#1a0b08'; c.lineWidth = 4; c.beginPath(); c.moveTo(38,75); c.lineTo(45,70); c.lineTo(52,76); c.lineTo(61,70); c.stroke();
   },
+  schild(c, f){
+    const s = f ? 4 : -4; c.lineCap = 'round'; for(const [w, k] of [[14,'#0c1210'],[8,'#5c6b7e']]){ c.lineWidth = w; c.strokeStyle = k; c.beginPath(); c.moveTo(40,74); c.lineTo(36+s,90); c.moveTo(60,74); c.lineTo(64-s,90); c.stroke(); }
+    form(c, 'M26 46 Q50 36 74 46 L70 82 L30 82Z', '#6f84a0', '#43536a', '#b4c8e0');
+    form(c, 'M30 34 Q30 8 50 8 Q70 8 70 34 L66 46 L34 46Z', '#8aa0b8', '#526478', '#d8e6f5'); form(c, 'M46 10 Q50 -8 66 -2 Q58 4 54 12Z', '#c8402f', '#7f2219', null, 3, 3);
+    c.fillStyle = '#10161c'; c.fillRect(35, 26, 30, 7); c.fillRect(47, 26, 6, 18); auge(c, 42, 29.5, 2.6, '#ffb640'); auge(c, 58, 29.5, 2.6, '#ffb640');
+  },
+  spinne(c, f){
+    const s = f ? 5 : -5; c.lineCap = c.lineJoin = 'round'; for(const [w, k] of [[9,'#0c1210'],[4.5,'#7a6593']]){ c.lineWidth = w; c.strokeStyle = k; c.beginPath(); for(let i=0;i<4;i++) for(const d of [-1,1]){ const z = i%2 ? s : -s; c.moveTo(50+d*16, 60+i*3); c.lineTo(50+d*(34+i*2), 38+i*13+z); c.lineTo(50+d*(42+i*2), 64+i*9+z); } c.stroke(); }
+    form(c, kreisPfad(50, 50, 24, 22), '#5a4a6e', '#382c47', '#9a86b5'); form(c, 'M50 34 L57 46 L50 58 L43 46Z', '#e2503c', '#8d2a1e', null, 3, 3); form(c, kreisPfad(50, 74, 16, 13), '#6b5982', '#43354f', '#a896c0');
+    for(const [x, y, r] of [[43,73,4],[57,73,4],[47,67,2.4],[53,67,2.4]]) auge(c, x, y, r, '#ff7a6a'); c.fillStyle = '#f0ead8'; c.fillRect(45,83,3,6); c.fillRect(52,83,3,6);
+  },
+  springer(c, f){
+    const h = f ? 5 : 0; form(c, `M8 90 Q2 62 22 ${58+h} L34 90Z`, '#b07c22', '#6e4a10', null); form(c, `M92 90 Q98 62 78 ${58+h} L66 90Z`, '#9c6c1c', '#5f400c', null);
+    form(c, `M18 ${70+h} Q18 ${38+h} 50 ${36+h} Q82 ${38+h} 82 ${70+h} Q74 92 50 92 Q26 92 18 ${70+h}Z`, '#d8a13a', '#94661a', '#f7d98a');
+    form(c, kreisPfad(33, 38+h, 11), '#d8a13a', '#94661a', '#f7d98a', 3, 3); form(c, kreisPfad(67, 38+h, 11), '#d8a13a', '#94661a', '#f7d98a', 3, 3);
+    auge(c, 33, 38+h, 6.5, '#fff6d8'); auge(c, 67, 38+h, 6.5, '#fff6d8'); c.fillStyle = '#1a1208'; c.fillRect(28, 36+h, 10, 4); c.fillRect(62, 36+h, 10, 4);
+    c.strokeStyle = '#3c2808'; c.lineWidth = 4; c.lineCap = 'round'; c.beginPath(); c.moveTo(32,68+h); c.quadraticCurveTo(50,80+h,68,68+h); c.stroke();
+  },
+  heiler(c, f){
+    form(c, 'M50 12 Q74 22 72 50 Q86 74 80 92 L20 92 Q14 74 28 50 Q26 22 50 12Z', '#3c8a5c', '#235338', '#86d8a4'); form(c, 'M36 26 Q50 16 64 26 L60 50 L50 60 L40 50Z', '#e8dcb8', '#b09c6c', '#fff');
+    auge(c, 44, 36, 4, '#1a2a1e'); auge(c, 56, 36, 4, '#1a2a1e'); auge(c, 44, 36, 1.8, '#6affa0'); auge(c, 56, 36, 1.8, '#6affa0'); c.strokeStyle = '#c8402f'; c.lineWidth = 3; c.beginPath(); c.moveTo(38,44); c.lineTo(46,47); c.moveTo(62,44); c.lineTo(54,47); c.stroke();
+    form(c, 'M30 24 L18 4 L34 12Z M70 24 L82 4 L66 12Z', '#c9b98a', '#8a7a4c', null, 3, 3); form(c, 'M83 92 L80 92 L82 28 L87 28Z', '#7a5230', '#4a3018', null, 2, 2); auge(c, 85, 22, f ? 12 : 10, '#4fe08a88'); auge(c, 85, 22, 7, '#c8ffdc');
+  },
+  rufer(c, f){
+    form(c, 'M50 4 Q78 16 74 48 Q90 74 86 94 L70 86 L60 94 L50 86 L40 94 L30 86 L14 94 Q10 74 26 48 Q22 16 50 4Z', '#4f2f66', '#2c1839', '#9a6cc0');
+    form(c, 'M34 32 Q34 16 50 16 Q66 16 66 32 Q66 42 60 44 L58 50 L42 50 L40 44 Q34 42 34 32Z', '#e4dfcc', '#a8a18a', '#fff', 4, 4); auge(c, 43, 32, 5, '#1a1020'); auge(c, 57, 32, 5, '#1a1020'); auge(c, 43, 32, 2.4, '#c78bff'); auge(c, 57, 32, 2.4, '#c78bff');
+    c.fillStyle = '#1a1020'; for(const x of [45,50,55]) c.fillRect(x, 43, 2, 6); const r = f ? 8 : 6; for(const x of [14,86]){ auge(c, x, 60, r+5, '#b46cff66'); auge(c, x, 60, r, '#dcb8ff'); }
+  },
   boss1(c, f){ // Knochenkönig
     form(c, 'M22 44 L78 44 Q94 70 90 94 L10 94 Q6 70 22 44Z', '#6d2f4a', '#431a2e', '#a35d7c');
     form(c, 'M36 46 L64 46 L60 94 L40 94Z', '#d9dcc8', '#a5a992', null);
@@ -141,5 +169,11 @@ const ZEICHEN = {
 };
 const zeichen = n => `<svg viewBox="0 0 48 48" aria-hidden="true">${ZEICHEN[n]}</svg>`;
 
+const SLOTPFAD = {
+  waffe:'M41 4l3 3-22 26 4 4-4 4-5-5-8 8-5-5 8-8-5-5 4-4 4 4z', helm:'M8 28C8 12 15 5 24 5s16 7 16 23v12H29V28H19v12H8z', schultern:'M22 14v22l-10 2C4 34 4 18 14 11zM26 14v22l10 2c8-4 8-20-2-27z', brust:'M13 6l6 5h10l6-5 8 8-6 8v20H11V22l-6-8z',
+  arme:'M14 44V26L8 17l4-3 5 6V6h5v13h2V4h5v15h2V7h5v13h2v-7h4v14l-6 9v8z', beine:'M12 4h24l3 40H27l-3-24-3 24H9z', fuesse:'M14 4h13v22l14 8v9H12z', amulett:'M9 4c0 14 6 20 12 23a9 9 0 1 0 6 0C33 24 39 18 39 4h-4c0 11-5 17-11 20C18 21 13 15 13 4z',
+  ohrring:'M14 4c6 0 9 8 3 11v5l6 9-8 13-8-13 6-9v-5h4c2-2 1-7-3-7zM35 4c6 0 9 8 3 11v5l6 9-8 13-8-13 6-9v-5h4c2-2 1-7-3-7z', ring:'M18 4h12l5 7-6 6a14 14 0 1 1-10 0l-6-6zM24 21a9 9 0 1 0 0 18 9 9 0 0 0 0-18z'
+};
+const slotBild = s => `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="${SLOTPFAD[s]}" fill="var(--f,#6d8276)" fill-rule="evenodd"/></svg>`;
 const ICON = {};
 for(const n in ZEICHEN){ ICON[n] = new Image(); ICON[n].src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 48 48">${ZEICHEN[n]}</svg>`); }

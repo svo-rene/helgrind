@@ -1,10 +1,12 @@
 # Tiefenwissen
 
-Dungeon-Lernspiel im Browser. Du läufst nur, die Skills kämpfen von allein.
+Dungeon-Lernspiel im Browser. Du läufst und weichst aus, die Skills kämpfen von allein. Mit der Leertaste oder dem Pfeilknopf machst du einen kurzen Dash.
 
 - **Monsterräume** geben XP für Talente, manchmal auch Gold.
 - **Bibliotheken** stellen Fragen und geben dafür Items und Gold.
 - **Gold** steigert Skills und wechselt sie. Es gibt vier Reihen mit je fünf Skills, frei ab Level 1, 5, 11 und 18. Pro Reihe ist einer aktiv, je Stufe wählt man eine Verbesserung.
+- **Ausrüstung** hat elf Plätze. Vor jeder Wahl zeigt das Spiel, welche Werte besser (▲) und welche schlechter (▼) werden.
+- **Elitegegner** tragen bis zu drei zufällige Boni (`ELITEN`), ganze Rudel manchmal einen.
 - Jede Ebene ist eine Karte aus verbundenen Räumen. Geräumte Monsterräume lassen sich am Gong wiederholen.
 - Wer besiegt wird, wacht in der Bibliothek auf und behält alles.
 
@@ -15,6 +17,10 @@ Das Spiel lädt `fragen.json` nach und braucht deshalb einen kleinen Webserver:
     python3 -m http.server
 
 Danach `http://localhost:8000` öffnen.
+
+## Lehrplan
+
+Die Themen in Informatik und Physik sind den Lernbereichen der sächsischen Lehrpläne für das Gymnasium zugeordnet (Informatik 2022, Physik in der Fassung von 2026). Die Stelle steht bei jedem Thema unter `lehrplan`. Projektmanagement hat dort keinen eigenen Lernbereich und ist als Zusatz gekennzeichnet. Die Mathe-Themen sind noch nicht abgeglichen.
 
 ## Fragen ergänzen
 
