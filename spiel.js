@@ -23,12 +23,12 @@ const klang = { xp:()=>ton(700+zf(200), .05, 'sine', .025), stufe:()=>[523,659,7
 /* ---------- Werte aus Talenten und Items ---------- */
 const tal = id => L.talente[id] || 0;
 const hat = id => Object.values(L.items).some(i => i && i.leg === id);
-const extra = (s, e) => L.skills[s]?.extras.includes(e);
 function berechne(){
   const vorher = S ? S.leben : 0;
   S = { schaden:tal('wucht')*.08, flaeche:tal('weite')*.08, tempo:tal('leicht')*.04, leben:100 + (L.level-1)*5 + tal('zaeh')*14, regen:1 + tal('quelle')*.8, panzer:tal('panzer')*.05, krit:.05 + tal('praezision')*.05, takt:0 };
   for(const i of Object.values(L.items)) if(i) for(const [k, v] of i.werte) S[k] += v;
-  if(hat('sturmstiefel') && L.skills.wirbel?.an) S.tempo += .5;
+  berechneSkills();
+  if(hat('sturmstiefel') && aktiv('wirbel')) S.tempo += .5;
   if(hat('overclock')) S.tempo += .1*Math.min(5, L.serie);
   if(hat('schnecke')) S.tempo -= .1;
   S.leben = Math.round(S.leben); S.panzer = Math.min(.7, S.panzer); S.krit = Math.min(.8, S.krit); S.tempo = Math.min(1.5, S.tempo);
@@ -43,13 +43,6 @@ function kraft(){                                // alles, was den Schaden gerad
   if(hat('rechner')) m += Math.min(1, L.gold/1000);
   if(hat('perpetuum')) m += Math.min(.8, P.laufzeit*.1);
   return m;
-}
-const skSchaden = s => SKILLS[s].schaden * Math.pow(1.25, L.skills[s].stufe-1) * kraft();
-function skRadius(s){
-  let f = (1 + S.flaeche) * (1 + .05*(L.skills[s].stufe-1));
-  if(extra(s,'gross')) f *= 1.4; if(extra(s,'breit')) f *= 1.6;
-  if(s === 'feuer' && hat('sonne')) f *= 3; if(s === 'gift' && hat('schnecke')) f *= 2.5;
-  return SKILLS[s].radius * Math.sqrt(f);
 }
 const xpBedarf = l => 45 + 30*(l-1);
 
@@ -85,7 +78,7 @@ function baueEbene(n){
   return k;
 }
 function neuerLauf(themen, skill){
-  L = { v:1, ebene:1, karte:baueEbene(1), ort:0, bib:0, hp:100, gold:0, xp:0, level:1, punkte:0, talente:{}, skills:{ [skill]:{ stufe:1, extras:[], an:true } }, items:{}, serie:0, best:0, themen, tode:0, siege:0, richtig:0, falsch:0, zeit:0, gewonnen:false };
+  L = { v:2, ebene:1, karte:baueEbene(1), ort:0, bib:0, hp:100, gold:0, xp:0, level:1, punkte:0, talente:{}, plaetze:[{ skill, stufe:1, an:true }], wahl:{}, items:{}, serie:0, best:0, themen, tode:0, siege:0, richtig:0, falsch:0, zeit:0, gewonnen:false };
   S = null; P.hp = 100; berechne(); modus = 'spiel'; betrete(0); sichere();
 }
 const stand = () => { L.hp = P.hp; return L; };
@@ -97,7 +90,7 @@ function betrete(id, her){
   const d = L.karte[id]; let [w, h] = GROESSE[d.typ];
   if(d.typ === 'kampf'){ w = 1450 + (id*137%5)*110; h = 1050 + (id*89%4)*110; }
   L.ort = id; d.besucht = true; if(d.typ === 'frage') L.bib = id;
-  R = { d, w, h, her, frei:d.typ !== 'boss' && d.typ !== 'kampf' || d.frei, aktiv:false, rest:0, elite:0, siege:0, gegner:[], marken:[], schuesse:[], zonen:[], wirbel:[], spur:[], kugeln:[], teilchen:[], texte:[], blitze:[], knalle:[], plan:[], pfeiler:[], dinge:[], blende:1, boss:null, dot:0, spawn:0, chance:tal('chance') > 0 };
+  R = { d, w, h, her, frei:d.typ !== 'boss' && d.typ !== 'kampf' || d.frei, aktiv:false, rest:0, elite:0, siege:0, gegner:[], marken:[], schuesse:[], zonen:[], felder:[], geschosse:[], fallend:[], minen:[], woelfe:[], sterne:[], strahlen:[], schatten:[], pfad:[], schritte:0, riss:0, kugeln:[], teilchen:[], texte:[], blitze:[], knalle:[], plan:[], pfeiler:[], dinge:[], blende:1, boss:null, dot:0, spawn:0, chance:tal('chance') > 0 };
   if(d.typ === 'kampf') for(const [x, y] of [[[.25,.3],[.75,.3],[.25,.7],[.75,.7]],[[.3,.5],[.7,.5]],[[.2,.25],[.5,.32],[.8,.25],[.35,.72],[.65,.72]],[[.5,.25],[.5,.75],[.22,.5],[.78,.5]]][id%4]) R.pfeiler.push({ x:x*w, y:y*h, r:38 });
   const start = { n:[w/2,64], s:[w/2,h-64], w:[64,h/2], o:[w-64,h/2] }[her] || [w/2, h*.78]; [P.x, P.y] = start;
   P.laufzeit = 0;
@@ -159,7 +152,7 @@ function verletze(d, flaeche){
   if(!flaeche && P.unverwundbar > 0) return;
   P.unverwundbar = .38; d *= 1 - S.panzer; P.hp -= d; P.blitz = .2; schuettel = Math.min(9, 3+d*.15); klang.weh();
   R.texte.push({ x:P.x, y:P.y-50, s:'−'+Math.round(d), f:'#ff8d7a', t:.8, g:22 });
-  if(hat('ableiter') && L.skills.blitz && !T.rueck){ T.rueck = .4; blitzschlag(); }
+  if(hat('ableiter') && aktiv('blitz') && !T.rueck){ T.rueck = .4; blitzschlag(wert('blitz')); }
   pruefeTod();
 }
 function pruefeTod(){ if(P.hp > 0) return; if(R.chance){ R.chance = false; P.hp = S.leben*.4; P.unverwundbar = 1.5; sag('Zweite Chance!', 2); } else P.stirbt = true; }
@@ -178,18 +171,12 @@ function besiegt(e){
   if(e.elite) for(let i=0;i<3;i++) R.kugeln.push({ x:e.x+zf(40,-40), y:e.y+zf(40,-40), art:'gold', w:Math.round(6*(1+.25*R.d.tiefe)) });
   if(e.elite === 'teiler') for(let i=0;i<7;i++) R.marken.push({ x:klemm(e.x+zf(80,-80),30,R.w-30), y:klemm(e.y+zf(80,-80),30,R.h-30), typ:'schleim', t:.4 });
   if(tal('kette') && Math.random() < .25) R.knalle.push([e.x, e.y, 95, 45]);
-  if(hat('nullpunkt') && e.kalt > 0) R.knalle.push([e.x, e.y, 90, 60]);
-  if(hat('phoenix') && L.skills.feuer?.an && abst(e, P) < skRadius('feuer')) P.hp = Math.min(S.leben, P.hp + S.leben*.02);
+  if(e.knall && Math.random() < .5) R.knalle.push([e.x, e.y, 85, e.knall]);
+  if(hat('nullpunkt') && aktiv('frost') && e.kalt > 0) R.knalle.push([e.x, e.y, 90, 60]);
+  if(hat('phoenix') && aktiv('feuer') && abst(e, P) < wert('feuer').r) P.hp = Math.min(S.leben, P.hp + S.leben*.02);
 }
 function funken(x, y, f, n){ if(ruhigeBilder) n = Math.min(n, 3); for(let i=0;i<n && R.teilchen.length<240;i++){ const a = zf(6.283), v = zf(190,40); R.teilchen.push({ x, y, vx:Math.cos(a)*v, vy:Math.sin(a)*v-60, f, t:zf(.6,.3), r:zf(5,2) }); } }
 function naechster(x, y, max, ohne){ let b = null, m = max; for(const e of R.gegner){ if(e.tot || ohne?.has(e)) continue; const d = Math.hypot(e.x-x, e.y-y)-e.r; if(d < m){ m = d; b = e; } } return b; }
-function blitzschlag(){
-  const weg = new Set(), s = L.skills.blitz; let n = 4 + Math.floor(s.stufe/2) + (extra('blitz','kette') ? 3 : 0), x = P.x, y = P.y-24, r = skRadius('blitz'); if(hat('ableiter')) n *= 2;
-  const d = skSchaden('blitz'), pf = [[x, y]];
-  while(n-- > 0){ const e = naechster(x, y, r, weg); if(!e) break; weg.add(e); x = e.x; y = e.y-e.r*.6; pf.push([x, y]); treffe(e, d); if(extra('blitz','schock')) e.schock = 3; r = 190; }
-  if(pf.length > 1){ R.blitze.push({ pf, t:.16 }); ton(900,.06,'sawtooth',.015,300); }
-}
-function neuerWirbel(x, y, r, gen=0){ if(R.wirbel.length < 26) R.wirbel.push({ x, y, r, t:3, gen, d:skSchaden('frost')*Math.pow(.8, gen) }); }
 
 /* ---------- Bodenzeichen: warnen erst, treffen dann ---------- */
 function zone(z){ z.t = 0; z.warn ??= 1; z.nach ??= 0; z.d ??= 1; R.zonen.push(z); return z; }
@@ -300,7 +287,7 @@ function schritt(dt){
   // Leben
   P.hp = Math.min(S.leben, P.hp + S.regen*dt);
   const kampf = R.gegner.length > 0;
-  if(L.skills.feuer?.an && !extra('feuer','innen') && kampf){ P.hp = Math.max(1, P.hp - S.leben*.014*(hat('sonne') ? 2 : 1)*dt); }
+  if(aktiv('feuer') && !SM.feuer.innen && kampf){ P.hp = Math.max(1, P.hp - S.leben*.014*(hat('sonne') ? 2 : 1)*dt); }
   if(hat('sturmstiefel') && !P.laeuft && kampf) P.hp = Math.max(1, P.hp - S.leben*.04*dt);
   // Nachschub
   if(R.aktiv && !R.boss){
@@ -321,34 +308,11 @@ function tuer(mx, my){
   for(const d in R.d.links){ if(!tuerOffen(d)) continue; const g = RI[d], quer = g[0] ? Math.abs(P.y-R.h/2) : Math.abs(P.x-R.w/2), rand = { n:P.y, s:R.h-P.y, w:P.x, o:R.w-P.x }[d];
     if(quer < 52 && rand < P.r+8 && mx*g[0]+my*g[1] > .4) return [R.d.links[d], g[2]]; }
 }
-function skillSchritt(dt){
-  for(const k in T) T[k] = Math.max(0, T[k]-dt); const sk = L.skills, da = R.gegner.length > 0;
-  if(sk.blitz?.an && !T.blitz && naechster(P.x, P.y, skRadius('blitz'))){ blitzschlag(); if(hat('echo')) blitzschlag(); T.blitz = SKILLS.blitz.takt/(1+S.takt); }
-  if(sk.frost?.an && !T.frost && da){
-    const r = skRadius('frost'); neuerWirbel(P.x, P.y, r); if(hat('echo')) neuerWirbel(P.x+zf(130,-130), P.y+zf(130,-130), r);
-    if(extra('frost','zwei')){ const e = naechster(P.x, P.y, 420); if(e) neuerWirbel(e.x, e.y, r); } T.frost = SKILLS.frost.takt/(1+S.takt); ton(420,.25,'sine',.03,160);
-  }
-  if(sk.gift?.an && P.laeuft && !T.gift && da){ R.spur.push({ x:P.x, y:P.y, r:skRadius('gift'), t:3*(extra('gift','lang')?2:1)*(hat('schnecke')?3:1), s:zf(6) }); if(R.spur.length > 150) R.spur.shift(); T.gift = .14*Math.sqrt(1+S.flaeche); }
-  for(const w of R.wirbel){ w.t -= dt; if(w.t <= 0 && hat('rekursion') && w.gen < 2) neuerWirbel(w.x, w.y, w.r*.72, w.gen+1); } R.wirbel = R.wirbel.filter(w => w.t > 0);
-  for(const s of R.spur) s.t -= dt; R.spur = R.spur.filter(s => s.t > 0);
-  if((R.dot -= dt) > 0) return; R.dot = .2; const q = .2, takt = 1+S.takt*.6;
-  const wi = sk.wirbel?.an && [skRadius('wirbel'), skSchaden('wirbel')*q*takt], fe = sk.feuer?.an && [skRadius('feuer'), skSchaden('feuer')*q*takt], gi = sk.gift && skSchaden('gift')*q*takt; let zog = 0;
-  for(const e of [...R.gegner]){
-    const d = abst(e, P)-e.r; let s = 0; e.kalt = Math.max(0, (e.kalt||0)-q); e.schock -= q;
-    if(wi && d < wi[0]){ s += wi[1]; zog++; }
-    if(fe && d < fe[0]){ s += fe[1]; if(extra('feuer','nach')) e.brenn = 2; } else if(e.brenn > 0 && sk.feuer){ s += skSchaden('feuer')*q*.8; e.brenn -= q; }
-    for(const w of R.wirbel) if(abst(e, w) < w.r+e.r){ s += w.d*q*takt; e.kalt = .6; if(hat('nullpunkt') && e !== R.boss){ const f = e.elite ? .06 : .16; e.x += (w.x-e.x)*f; e.y += (w.y-e.y)*f; } }
-    if(gi) for(const p of R.spur) if(abst(e, p) < p.r+e.r*.7){ s += gi; break; }
-    if(s) treffe(e, s);
-  }
-  if(zog && extra('wirbel','blut')) P.hp = Math.min(S.leben, P.hp + Math.min(8, zog)*S.leben*.0012);
-  const kn = R.knalle.splice(0, 14); for(const [x, y, r, d] of kn){ R.teilchen.push({ x, y, ring:r, t:.3, f:'#ffb27a' }); for(const e of [...R.gegner]) if(Math.hypot(e.x-x, e.y-y) < r+e.r) treffe(e, d*kraft()*Math.pow(1.14, R.d.tiefe)); }
-}
 function gegnerSchritt(dt){
   const G = R.gegner = R.gegner.filter(e => !e.tot);
   for(let i=0;i<G.length;i++){
     const e = G[i], dx = P.x-e.x, dy = P.y-e.y, d = Math.hypot(dx, dy)||1; let v = e.v, a = Math.atan2(dy, dx); e.ph += dt; e.weiss -= dt; e.dir = dx < 0 ? -1 : 1;
-    if(e.kalt > 0) v *= e === R.boss ? .8 : extra('frost','kalt') ? .15 : .5;
+    if(e.kalt > 0) v *= e === R.boss ? .8 : e.starr > 0 ? .1 : .5;
     if(e === R.boss){ bossSchritt(e, dt); if(R.boss !== e) continue; if(e.steht > 0 || d < 85) v = 0; }
     else if(e.typ === 'schuetze' && !e.elite){ if(d < 230) a += Math.PI; else if(d < 330) v = 0; e.cd -= dt; if(e.cd <= 0 && d < 520){ e.cd = zf(3.4,2.4); R.schuesse.push({ x:e.x, y:e.y-14, vx:dx/d*200, vy:dy/d*200, d:e.d, t:4 }); } }
     else if(e.typ === 'maus') a += Math.sin(e.ph*4)*.7;
@@ -383,14 +347,14 @@ function kleinkram(dt){
   }
   R.dinge = R.dinge.filter(d => !d.weg);
 }
-function gibXp(n){ if(modus !== 'spiel') return; klang.xp(); L.xp += n; while(L.xp >= xpBedarf(L.level)){ L.xp -= xpBedarf(L.level); L.level++; L.punkte++; berechne(); P.hp = Math.min(S.leben, P.hp+S.leben*.3); klang.stufe(); sag(`Level ${L.level}: neuer Talentpunkt`, 2.5); R.teilchen.push({ x:P.x, y:P.y, ring:130, t:.5, f:'#fff3c4' }); } }
+function gibXp(n){ if(modus !== 'spiel') return; klang.xp(); L.xp += n; while(L.xp >= xpBedarf(L.level)){ L.xp -= xpBedarf(L.level); L.level++; L.punkte++; berechne(); P.hp = Math.min(S.leben, P.hp+S.leben*.3); klang.stufe(); sag(REIHEN.includes(L.level) ? `Level ${L.level}: neue Skill-Reihe frei! Öffne „Held“.` : `Level ${L.level}: neuer Talentpunkt`, REIHEN.includes(L.level) ? 6 : 2.5); R.teilchen.push({ x:P.x, y:P.y, ring:130, t:.5, f:'#fff3c4' }); } }
 function gibGold(n){ if(modus === 'spiel'){ L.gold += n; klang.gold(); } }
 
 /* ---------- Items ---------- */
 function baueItem(rang, tiefe){
   const m = 1.0, r = RANG[rang];
   if(rang === 3){
-    const passt = Object.keys(LEGENDEN).filter(k => !hat(k)); const pool = passt.flatMap(k => Array(!LEGENDEN[k].skill ? 2 : L.skills[LEGENDEN[k].skill] ? 5 : 1).fill(k)); const k = aus(pool.length ? pool : Object.keys(LEGENDEN)), l = LEGENDEN[k];
+    const passt = Object.keys(LEGENDEN).filter(k => !hat(k)); const pool = passt.flatMap(k => Array(!LEGENDEN[k].skill ? 3 : platzVon(LEGENDEN[k].skill) ? 6 : 1).fill(k)); const k = aus(pool.length ? pool : Object.keys(LEGENDEN)), l = LEGENDEN[k];
     return { slot:l.slot, rang, name:l.name, leg:k, werte:werteFuer(l.slot, r, tiefe), tiefe };
   }
   const slot = aus(Object.keys(SLOTS)), w = werteFuer(slot, r, tiefe); return { slot, rang, name:`${aus(SLOTS[slot])} ${EIGEN[w[0][0]].n}`, werte:w, tiefe };

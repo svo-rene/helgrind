@@ -1,29 +1,13 @@
 'use strict';
 // Alle Spielwerte an einem Ort. Zum Balancieren reicht diese Datei.
 
-const SKILLS = {
-  wirbel: { name:'Wirbelsturm', text:'Klingen kreisen um dich und treffen alles in deiner Nähe.', farbe:'#edf0df', schaden:34, radius:98,
-    extras:{ blut:{name:'Blutdurst',text:'Treffer heilen dich ein wenig',preis:140}, gross:{name:'Lange Klingen',text:'+40 % Fläche',preis:260} } },
-  feuer: { name:'Heiliges Feuer', text:'Eine Feueraura verbrennt alle Gegner ringsum und langsam auch dich.', farbe:'#ff6a3d', schaden:25, radius:142,
-    extras:{ innen:{name:'Innere Glut',text:'Das Feuer verletzt dich nicht mehr',preis:140}, nach:{name:'Nachbrennen',text:'Gegner brennen außerhalb 2 s weiter',preis:260} } },
-  frost: { name:'Frostwirbel', text:'Alle 2,4 s entsteht unter dir ein Eiswirbel, der schadet und bremst.', farbe:'#8fdcf0', schaden:40, radius:118, takt:2.4,
-    extras:{ zwei:{name:'Doppelwirbel',text:'Ein zweiter Wirbel erscheint beim nächsten Gegner',preis:180}, kalt:{name:'Tiefkühlung',text:'Wirbel bremsen fast bis zum Stillstand',preis:240} } },
-  blitz: { name:'Kettenblitz', text:'Alle 1,1 s springt ein Blitz über mehrere Gegner.', farbe:'#ffe97a', schaden:32, radius:310, takt:1.1,
-    extras:{ kette:{name:'Lange Kette',text:'+3 Sprünge',preis:180}, schock:{name:'Schock',text:'Getroffene erleiden 25 % mehr Schaden',preis:280} } },
-  gift: { name:'Giftspur', text:'Wo du läufst, bleibt ätzendes Gift zurück.', farbe:'#a8d84a', schaden:36, radius:40,
-    extras:{ lang:{name:'Zäher Schleim',text:'Die Spur hält doppelt so lange',preis:160}, breit:{name:'Breite Spur',text:'+60 % Fläche',preis:240} } }
-};
-const PREIS_NEU = [0, 160, 420, 900, 1600];           // Preis des 2., 3., 4., 5. Skills
-const MAX_STUFE = 10;
-const preisStufe = n => Math.round(50 * Math.pow(1.6, n - 1) / 5) * 5;
-
 // Schwierigkeit: hier drehen, wenn das Spiel zu leicht oder zu schwer ist
 const SCHWER = {
-  leben:1.65, lebenJeTiefe:1.27,        // Gegnerleben und Wachstum je Tiefe
-  schaden:1.6, schadenJeTiefe:1.11,   // Gegnerschaden und Wachstum je Tiefe
+  leben:2, lebenJeTiefe:1.325,        // Gegnerleben und Wachstum je Tiefe
+  schaden:1.9, schadenJeTiefe:1.115,   // Gegnerschaden und Wachstum je Tiefe
   anzahl:90, anzahlJeTiefe:15, gleichzeitig:70, gleichzeitigJeTiefe:6,
-  boden:28, bodenJeTiefe:1.05,         // Schaden der Bodenzeichen
-  boss:12500, xp:.62, gold:19
+  boden:32, bodenJeTiefe:1.05,         // Schaden der Bodenzeichen
+  boss:15000, xp:.62, gold:19
 };
 
 // Talente: [id, Name, Text, Ränge]. Kosten: 1 Punkt je Rang. Die vier Knoten eines Asts brauchen 0, 3, 6, 9 Punkte im Ast.
@@ -51,18 +35,26 @@ const EIGEN = {
 const SLOTEIGEN = { waffe:['schaden','krit','flaeche','takt'], helm:['leben','flaeche','takt','regen'], ruestung:['leben','panzer','regen','schaden'], stiefel:['tempo','leben','panzer','schaden'], ring:['schaden','krit','takt','leben'], amulett:['flaeche','schaden','regen','takt'] };
 const RANG = [ {name:'Normal',f:'#b9c4bb',m:1,n:1}, {name:'Magisch',f:'#86b8ff',m:1.1,n:2}, {name:'Selten',f:'#f4e06a',m:1.25,n:3}, {name:'Legendär',f:'#ff8d5c',m:1.35,n:2} ];
 
+// m wirkt wie eine Skillverbesserung (siehe skills.js) auf den genannten Skill
 const LEGENDEN = {
   sturmstiefel:{ slot:'stiefel', skill:'wirbel', name:'Sturmstiefel', text:'+50 % Tempo mit Wirbelsturm. Stehenbleiben kostet Leben.' },
-  sonne:{ slot:'amulett', skill:'feuer', name:'Herz der Sonne', text:'Heiliges Feuer hat +200 % Fläche, verbrennt dich aber doppelt so schnell.' },
+  sonne:{ slot:'amulett', skill:'feuer', name:'Herz der Sonne', text:'Heiliges Feuer hat +200 % Fläche, verbrennt dich aber doppelt so schnell.', m:{ f:2 } },
   nullpunkt:{ slot:'ring', skill:'frost', name:'Nullpunkt', text:'Frostwirbel saugen Gegner ein. Gebremste Gegner explodieren beim Tod.' },
   rekursion:{ slot:'waffe', skill:'frost', name:'Rekursion', text:'Jeder Frostwirbel hinterlässt einen kleineren, der wieder einen kleineren hinterlässt.' },
-  overclock:{ slot:'helm', name:'Overclock', text:'Jede richtige Antwort in Folge gibt +10 % Tempo, höchstens 50 %. Ein Fehler setzt den Bonus zurück.' },
-  ableiter:{ slot:'ruestung', skill:'blitz', name:'Blitzableiter', text:'Kettenblitz springt doppelt so oft. Wirst du getroffen, schlägt sofort ein Blitz zurück.' },
-  schnecke:{ slot:'stiefel', skill:'gift', name:'Schneckenkönig', text:'Giftspur hat +150 % Fläche und hält dreimal so lange. 10 % weniger Tempo.' },
-  stapel:{ slot:'waffe', name:'Stapelüberlauf', text:'Jeder besiegte Gegner gibt +2 % Schaden bis zum Ende des Raums, höchstens 100 %.' },
+  ableiter:{ slot:'ruestung', skill:'blitz', name:'Blitzableiter', text:'Kettenblitz springt doppelt so oft. Wirst du getroffen, schlägt sofort ein Blitz zurück.', m:{ nx:2 } },
+  schnecke:{ slot:'stiefel', skill:'gift', name:'Schneckenkönig', text:'Giftspur hat +150 % Fläche und hält dreimal so lange. 10 % weniger Tempo.', m:{ f:1.5, l:2 } },
   phoenix:{ slot:'ruestung', skill:'feuer', name:'Phönixmantel', text:'Stirbt ein Gegner im Heiligen Feuer, heilt dich das um 2 % deines Lebens.' },
+  krone:{ slot:'helm', skill:'sterne', name:'Sternenkrone', text:'Doppelt so viele Sterne im Sternenkreis.', m:{ nx:2 } },
+  koecher:{ slot:'waffe', skill:'pfeile', name:'Endloser Köcher', text:'Zauberpfeile fliegen doppelt so oft.', m:{ t:1 } },
+  beben:{ slot:'stiefel', skill:'donner', name:'Bebenstiefel', text:'Donnerschritt bebt doppelt so oft und auf +50 % Fläche.', m:{ t:1, f:.5 } },
+  meteorkern:{ slot:'amulett', skill:'meteor', name:'Meteorkern', text:'Zwei zusätzliche Meteore bei jedem Einschlag.', m:{ n:2 } },
+  prisma:{ slot:'waffe', skill:'strahl', name:'Prisma', text:'Drei zusätzliche Lichtstrahlen.', m:{ n:3 } },
+  leitwolf:{ slot:'ring', skill:'wolf', name:'Ring des Leitwolfs', text:'Zwei zusätzliche Geisterwölfe.', m:{ n:2 } },
+  drache:{ slot:'ruestung', skill:'atem', name:'Drachenschuppe', text:'Drachenatem trifft ringsum statt nur nach vorn, dort mit 60 % Schaden.', m:{ rund:1 } },
+  overclock:{ slot:'helm', name:'Overclock', text:'Jede richtige Antwort in Folge gibt +10 % Tempo, höchstens 50 %. Ein Fehler setzt den Bonus zurück.' },
+  stapel:{ slot:'waffe', name:'Stapelüberlauf', text:'Jeder besiegte Gegner gibt +2 % Schaden bis zum Ende des Raums, höchstens 100 %.' },
   rechner:{ slot:'amulett', name:'Goldener Taschenrechner', text:'+1 % Schaden je 10 Gold, die du besitzt, höchstens 100 %.' },
-  echo:{ slot:'ring', name:'Echoring', text:'Frostwirbel und Kettenblitz lösen jedes Mal doppelt aus.' },
+  echo:{ slot:'ring', name:'Echoring', text:'Skills, die in festem Takt auslösen, lösen jedes Mal doppelt aus.' },
   perpetuum:{ slot:'stiefel', name:'Perpetuum mobile', text:'Solange du läufst, wächst dein Schaden um bis zu 80 %. Stehenbleiben setzt ihn zurück.' }
 };
 

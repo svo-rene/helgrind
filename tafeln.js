@@ -18,9 +18,9 @@ function hud(alles){
   $('boss').hidden = !R.boss; if(R.boss){ $('bossN').textContent = EBENEN[R.boss.bossNr].boss; $('bossB').style.transform = `scaleX(${Math.max(0, R.boss.hp/R.boss.max)})`; }
   const n = L.punkte + (kannKaufen() ? 1 : 0); $('punkt').hidden = !n; $('punkt').textContent = n;
   if(R.aktiv && !R.boss) $('ort').textContent = `Noch ${R.rest + R.gegner.length + R.marken.length} Monster`; else $('ort').textContent = R.boss ? '' : R.d.typ === 'kampf' ? `Ebene ${L.ebene}: ${thema().name}` : TYPNAME[R.d.typ];
-  if(alles){ kleineKarte(); $('skills').innerHTML = Object.entries(L.skills).map(([k, s]) => `<div title="${SKILLS[k].name}" style="opacity:${s.an?1:.35}">${zeichen(k)}<b>${s.stufe}</b></div>`).join(''); }
+  if(alles){ kleineKarte(); $('skills').innerHTML = L.plaetze.filter(Boolean).map(p => `<div title="${SKILLS[p.skill].name}" style="opacity:${p.an?1:.35}">${zeichen(p.skill)}<b>${p.stufe}</b></div>`).join(''); }
 }
-function kannKaufen(){ const n = Object.keys(L.skills).length; return n < 5 && L.gold >= PREIS_NEU[n] || Object.entries(L.skills).some(([k, s]) => s.stufe < MAX_STUFE && L.gold >= preisStufe(s.stufe) || Object.entries(SKILLS[k].extras).some(([x, e]) => !s.extras.includes(x) && L.gold >= e.preis)); }
+function kannKaufen(){ return REIHEN.some((lv, r) => { const p = L.plaetze[r]; return L.level >= lv && (!p || offeneWahl(p) > 0 || p.stufe < MAX_STUFE && L.gold >= preisStufe(p.stufe, r)); }); }
 
 /* ---------- Start ---------- */
 let wahl = { klasse:0, themen:[], skill:'wirbel' };
@@ -39,15 +39,15 @@ function merkeWahl(){ speicher.setz('tw-wahl', { klasse:wahl.klasse, themen:wahl
 function zeigeStart(){
   const oben = art === 'start' ? huelle.scrollTop : 0, fokus = document.activeElement?.dataset; modus = 'start'; $('hud').hidden = true; const alt = speicher.hol('tw-lauf', null);
   zeige(`<h1>Tiefenwissen</h1><p>Du läufst, deine Skills kämpfen von allein. Monster geben XP für Talente. Bücher mit Fragen geben Items und Gold für deine Skills.</p>
-  ${alt?.v === 1 ? `<div class="reihe">${kn('weiter','','Weiterspielen','haupt')}<span class="klein">Ebene ${+alt.ebene}, Level ${+alt.level}</span></div>` : ''}
+  ${alt?.v ? `<div class="reihe">${kn('weiter','','Weiterspielen','haupt')}<span class="klein">Ebene ${+alt.ebene}, Level ${+alt.level}</span></div>` : ''}
   ${themenwahl(wahl.klasse, wahl.themen, '')}
-  <h3>Dein erster Skill</h3><div class="skillwahl">${['wirbel','feuer','frost'].map(k => kn('skill', k, zeichen(k)+SKILLS[k].name, '', `aria-pressed="${wahl.skill === k}"`)).join('')}</div>
+  <h3>Dein erster Skill</h3><div class="skillwahl">${Object.keys(SKILLS).filter(k => !SKILLS[k].reihe).map(k => kn('skill', k, zeichen(k)+SKILLS[k].name, '', `aria-pressed="${wahl.skill === k}"`)).join('')}</div>
   <p class="klein" style="margin-top:8px">${SKILLS[wahl.skill].text}</p>
   <div class="reihe">${kn('neu','', alt ? 'Neuen Lauf beginnen' : 'In den Dungeon', alt ? '' : 'haupt', wahl.themen.length ? '' : 'disabled')}<span class="klein">Laufen: WASD, Pfeile, Maus gedrückt halten oder Finger ziehen</span></div>`, 'start');
   huelle.scrollTop = oben; if(fokus?.a) tafel.querySelector(`[data-a="${fokus.a}"][data-v="${fokus.v}"]`)?.focus({ preventScroll:true });
 }
 function vorfuehrung(){ // Hintergrund des Startbilds: das Spiel spielt sich selbst
-  L = { v:1, ebene:1, karte:baueEbene(1), ort:0, bib:0, gold:0, xp:0, level:20, punkte:0, talente:{}, skills:{ feuer:{stufe:3,extras:['innen'],an:true}, wirbel:{stufe:3,extras:['blut'],an:true}, frost:{stufe:3,extras:[],an:true}, blitz:{stufe:2,extras:[],an:true} }, items:{ helm:{ werte:[['leben',900],['regen',40]] } }, serie:0, best:0, themen:[] };
+  L = { v:2, ebene:1, karte:baueEbene(1), ort:0, bib:0, gold:0, xp:0, level:20, punkte:0, talente:{}, plaetze:[{skill:'feuer',stufe:2,an:true},{skill:'sterne',stufe:2,an:true},{skill:'meteor',stufe:1,an:true},{skill:'schatten',stufe:1,an:false}], wahl:{ feuer:['tempo'], sterne:['tempo'] }, items:{ helm:{ werte:[['leben',900],['regen',40]] } }, serie:0, best:0, themen:[] };
   S = null; berechne(); P.hp = S.leben; const r = L.karte.find(r => r.typ === 'kampf'); r.tiefe = 4; r.frei = false; betrete(r.id);
 }
 
@@ -108,7 +108,7 @@ function belohnung(){
   zeige(`<h2>${n === B.fragen.length ? 'Alles richtig!' : `${n} von ${B.fragen.length} richtig`}</h2><p style="margin:6px 0 18px">${B.gold ? `Du hast <span class="g">${B.gold}</span> Gold verdient. ` : ''}${B.items.length > 1 ? 'Wähle ein Item, das du anlegst.' : n ? 'Dieses Item gehört dir.' : 'Ein einfaches Item gibt es trotzdem. Die Fragen kommen wieder, und dann bringen sie mehr Gold.'}</p>
   <div class="items">${B.items.map((i, k) => itemKarte(i, 'nimm', k)).join('')}</div><div class="reihe">${kn('nimm','x',`Nichts anlegen, dafür ${B.ersatz} Gold`)}</div>`, 'held');
 }
-const werteListe = i => `<ul>${i.werte.map(([k, v]) => `<li>${EIGEN[k].t(v)}</li>`).join('')}</ul>${i.leg ? `<span class="kraft">${LEGENDEN[i.leg].text}</span>${LEGENDEN[i.leg].skill && !L.skills[LEGENDEN[i.leg].skill] ? `<span class="klein">Braucht ${SKILLS[LEGENDEN[i.leg].skill].name}</span>` : ''}` : ''}`;
+const werteListe = i => `<ul>${i.werte.map(([k, v]) => `<li>${EIGEN[k].t(v)}</li>`).join('')}</ul>${i.leg ? `<span class="kraft">${LEGENDEN[i.leg].text}</span>${LEGENDEN[i.leg].skill && !platzVon(LEGENDEN[i.leg].skill) ? `<span class="klein">Braucht ${SKILLS[LEGENDEN[i.leg].skill].name}</span>` : ''}` : ''}`;
 function itemKarte(i, a, v){
   const alt = L.items[i.slot], t = `<span class="klein">${RANG[i.rang].name}, ${SLOTNAME[i.slot]}</span><b>${i.name}</b>${werteListe(i)}`;
   return a ? `<button type="button" class="item" data-a="${a}" data-v="${v}" style="--f:${RANG[i.rang].f}">${t}<span class="vgl">${alt ? `Ersetzt ${alt.name}: ${alt.werte.map(([k, v]) => EIGEN[k].t(v)).join(', ')}${alt.leg ? '. '+LEGENDEN[alt.leg].text : ''}` : `Der Platz ${SLOTNAME[i.slot]} ist noch frei`}</span></button>` : `<div class="item" style="--f:${RANG[i.rang].f}">${t}</div>`;
@@ -120,6 +120,22 @@ function zeigeHeld(r){
   const oben = huelle.scrollTop, gleich = art === 'held';
   zeige(`<div class="kopf"><div class="reiter" role="tablist">${Object.entries(T4).map(([k, t]) => kn('reiter', k, t, '', `role="tab" aria-selected="${k === reiter}"`)).join('')}</div><b class="g" style="color:var(--gold);font-size:20px">${L.gold}</b>${kn('zu','','Weiter','haupt')}</div>${SEITE[reiter]()}`, 'held'); if(gleich) huelle.scrollTop = oben;
 }
+let schau = '';                                   // Skill, dessen Einzelheiten gerade offen sind
+function skillDetail(k, p, offen, r){
+  const d = SKILLS[k], hier = p?.skill === k, w = L.wahl[k] || []; let e = '';
+  if(!offen) e = `<p class="klein">Diese Reihe öffnet sich mit Level ${REIHEN[r]}.</p>`;
+  else if(!hier){ const g = p ? preisWechsel(r) : 0; e = `<div class="reihe">${kn('nimmSkill', k, p ? `Wechseln <span class="g">${g}</span>` : 'Kostenlos wählen', L.gold >= g ? 'haupt' : '', L.gold >= g ? '' : 'disabled')}${p ? `<span class="klein">Übernimmt Stufe ${p.stufe} von ${SKILLS[p.skill].name}. Die Verbesserungen wählst du ${w.length ? 'dort weiter, wo du warst' : 'neu'}.</span>` : ''}</div>`; }
+  else {
+    const x = wert(k), offenW = offeneWahl(p), g = preisStufe(p.stufe, r);
+    if(offenW > 0) e += `<p><b>Wähle eine Verbesserung für Stufe ${w.length+2}${offenW > 1 ? ` (noch ${offenW} offen)` : ''}</b></p><div class="wahl3">${angebot(k).map(o => { const [n, m] = verbesserung(k, o); return kn('verbessere', o, `<b>${n}</b><small>${modText(k, m)}</small>`, 'kann'); }).join('')}</div>`;
+    else if(p.stufe < MAX_STUFE) e += `<div class="reihe">${kn('steigere', r, `Auf Stufe ${p.stufe+1} <span class="g">${g}</span>`, L.gold >= g ? 'haupt' : '', L.gold >= g ? '' : 'disabled')}<span class="klein">+17 % Schaden und eine Verbesserung deiner Wahl${[3,6].includes(p.stufe) ? ', diesmal eine besondere' : ''}</span></div>`;
+    else e += '<p class="klein">Höchste Stufe erreicht.</p>';
+    e += `<p class="klein" style="margin-top:12px">Schaden ${Math.round(x.d)}${d.takt ? `, alle ${x.takt.toFixed(1).replace('.', ',')} s` : ' je Sekunde'.replace(/.*/, ['sterne','strahl','wolf'].includes(k) ? ' je Treffer' : ' je Sekunde')}, Reichweite ${Math.round(x.r)}${d.was ? `, ${d.was}: ${x.n}` : ''}</p>`;
+    if(w.length) e += `<ul class="gewaehlt">${w.map((o, i) => { const [n, m] = verbesserung(k, o); return `<li><b>${i+2}</b> ${n}: ${modText(k, m)}</li>`; }).join('')}</ul>`;
+    e += `<div class="reihe">${kn('schalte', r, p.an ? 'Ausschalten' : 'Einschalten')}${w.length ? kn('neuwahl', k, `Verbesserungen neu wählen <span class="g">${preisWechsel(r)}</span>`, '', L.gold >= preisWechsel(r) ? '' : 'disabled') : ''}</div>`;
+  }
+  return `<div class="detail"><h3>${d.name}</h3><p>${d.text}</p>${hier ? '' : `<p class="klein">Besondere Verbesserungen: ${d.spezial.map(([n, m]) => `${n} (${modText(k, m)})`).join('; ')}</p>`}${e}</div>`;
+}
 const SEITE = {
   karte(){
     const xs = L.karte.map(r => r.x), ys = L.karte.map(r => r.y), x0 = Math.min(...xs), y0 = Math.min(...ys), nx = Math.max(...xs)-x0+1, frei = !R.aktiv && !R.gegner.length;
@@ -128,11 +144,9 @@ const SEITE = {
       return kn('reise', r.id, `${zeichen(r.typ)}${TYPNAME[r.typ]}${r.typ === 'frage' && r.besucht && !r.buch ? ' (leer)' : ''}${g('o')}${g('s')}`, r.id === L.ort ? 'hier' : '', `style="grid-area:${r.y-y0+1}/${r.x-x0+1}" aria-label="${TYPNAME[r.typ]}${r.id === L.ort ? ', du bist hier' : ''}" ${r.besucht && frei && r.id !== L.ort ? '' : 'disabled'}`); }).join('')}</div>`;
   },
   skills(){
-    const n = Object.keys(L.skills).length;
-    return Object.entries(SKILLS).map(([k, d]) => { const s = L.skills[k]; if(!s) return `<div class="zeile">${zeichen(k)}<div><h3>${d.name}</h3><p>${d.text}</p></div><div class="kauf">${kn('lerne', k, `Lernen <span class="g">${PREIS_NEU[n]}</span>`, L.gold >= PREIS_NEU[n] ? 'kann' : '', L.gold >= PREIS_NEU[n] ? '' : 'disabled')}</div></div>`;
-      const p = preisStufe(s.stufe), voll = s.stufe >= MAX_STUFE;
-      return `<div class="zeile">${zeichen(k)}<div><h3>${d.name}, Stufe ${s.stufe}</h3><p>${d.text}</p><p class="klein">Schaden ${Math.round(skSchaden(k))}, Reichweite ${Math.round(skRadius(k))}</p></div><div class="kauf wahl">${kn('schalte', k, s.an ? 'An' : 'Aus', '', `aria-pressed="${s.an}"`)}${voll ? '' : kn('steigere', k, `+25 % Schaden <span class="g">${p}</span>`, L.gold >= p ? 'kann' : '', L.gold >= p ? '' : 'disabled')}</div>
-      <div class="extras">${Object.entries(d.extras).map(([x, e]) => { const hab = s.extras.includes(x); return kn('extra', k+'|'+x, `<b>${e.name}</b>${hab ? '' : ` <span class="g">${e.preis}</span>`}<small>${e.text}</small>`, hab ? 'hab' : L.gold >= e.preis ? 'kann' : '', hab || L.gold < e.preis ? 'disabled' : ''); }).join('')}</div></div>`; }).join('');
+    if(!SKILLS[schau]) schau = (L.plaetze.find(p => offeneWahl(p) > 0) || L.plaetze[0]).skill; const auf = SKILLS[schau].reihe;
+    return REIHEN.map((lv, r) => { const p = L.plaetze[r], offen = L.level >= lv; return `<section class="reihe5"><h3>Reihe ${r+1}<small>${offen ? p ? `${SKILLS[p.skill].name}, Stufe ${p.stufe}` : 'Wähle einen Skill, der erste ist kostenlos' : `ab Level ${lv}`}</small></h3>
+      <div class="fuenf">${Object.keys(SKILLS).filter(k => SKILLS[k].reihe === r).map(k => kn('schau', k, `${zeichen(k)}<span>${SKILLS[k].name}</span>`, (p?.skill === k ? 'aktiv ' : '')+(offen ? '' : 'zu'), `aria-pressed="${k === schau}"`)).join('')}</div>${r === auf ? skillDetail(schau, p, offen, r) : ''}</section>`; }).join('');
   },
   talente(){
     return `<div class="baum">${TALENTE.map(a => { const im = a.knoten.reduce((s, k) => s+tal(k[0]), 0); return `<section><h3>${a.name}</h3>${a.knoten.map(([id, n, t, m], i) => { const r = tal(id), auf = im >= SCHWELLE[i], geht = auf && r < m && L.punkte > 0; return kn('talent', id, `<b>${n}</b> ${r}/${m}<small>${auf ? t : `${t}. Ab ${SCHWELLE[i]} Punkten in ${a.name}`}</small>`, 'knoten '+(r === m ? 'hab' : geht ? 'kann' : auf ? 'offen' : ''), geht ? '' : 'disabled'); }).join('')}</section>`; }).join('')}</div><div class="reihe">${kn('vergiss','','Alle Talente zurücksetzen (50 Gold)','',L.gold < 50 || !Object.keys(L.talente).length ? 'disabled' : '')}<span class="klein">${L.punkte ? `${L.punkte} Punkte frei` : 'Jedes Level bringt einen Punkt.'}</span></div>`;
@@ -163,10 +177,12 @@ const tu = {
   nimm(v){ if(v === 'x') L.gold += B.ersatz; else { const i = B.items[+v]; L.items[i.slot] = i; berechne(); sag(`${i.name} angelegt`, 2.5); klang.stufe(); } B = null; zu(); },
   reiter:zeigeHeld,
   reise(v){ betrete(+v); zu(); },
-  lerne(v){ const p = PREIS_NEU[Object.keys(L.skills).length]; if(L.gold < p) return; L.gold -= p; L.skills[v] = { stufe:1, extras:[], an:true }; kauf(); },
-  steigere(v){ const s = L.skills[v], p = preisStufe(s.stufe); if(L.gold < p) return; L.gold -= p; s.stufe++; kauf(); },
-  extra(v){ const [k, x] = v.split('|'), p = SKILLS[k].extras[x].preis; if(L.gold < p) return; L.gold -= p; L.skills[k].extras.push(x); kauf(); },
-  schalte(v){ L.skills[v].an = !L.skills[v].an; berechne(); zeigeHeld('skills'); },
+  schau(v){ schau = v; zeigeHeld('skills'); },
+  nimmSkill(k){ const r = SKILLS[k].reihe, p = L.plaetze[r], g = p ? preisWechsel(r) : 0; if(L.gold < g || L.level < REIHEN[r]) return; L.gold -= g; L.plaetze[r] = { skill:k, stufe:p ? p.stufe : 1, an:true }; for(let i=0;i<r;i++) L.plaetze[i] ??= null; for(const x of ['felder','geschosse','fallend','minen','woelfe']) R[x] = []; kauf(); },
+  steigere(r){ const p = L.plaetze[+r], g = preisStufe(p.stufe, +r); if(L.gold < g || p.stufe >= MAX_STUFE || offeneWahl(p) > 0) return; L.gold -= g; p.stufe++; kauf(); },
+  verbessere(o){ if(!angebot(schau)?.includes(o) || !(offeneWahl(platzVon(schau)) > 0)) return; (L.wahl[schau] ||= []).push(o); kauf(); },
+  neuwahl(k){ const g = preisWechsel(SKILLS[k].reihe); if(L.gold < g) return; L.gold -= g; L.wahl[k] = []; kauf(); },
+  schalte(r){ const p = L.plaetze[+r]; p.an = !p.an; berechne(); zeigeHeld('skills'); },
   talent(v){ if(!L.punkte) return; L.punkte--; L.talente[v] = tal(v)+1; berechne(); klang.gold(); zeigeHeld('talente'); },
   vergiss(){ if(L.gold < 50) return; L.gold -= 50; for(const k in L.talente) L.punkte += L.talente[k]; L.talente = {}; berechne(); zeigeHeld('talente'); },
   ton(){ stumm = !stumm; speicher.setz('tw-stumm', stumm); zeigeHeld('pause'); },
@@ -174,7 +190,12 @@ const tu = {
   tiefer(){ zu(); naechsteEbene(); }
 };
 function kauf(){ berechne(); klang.gold(); zeigeHeld('skills'); }
-function setzeFort(l){ if(l?.v !== 1) return; L = l; pruefeThemen(); S = null; P.hp = l.hp; berechne(); modus = 'spiel'; betrete(L.ort); zu(); }
+function setzeFort(l){ if(!l?.v) return; L = hebeAn(l); pruefeThemen(); S = null; P.hp = l.hp; berechne(); modus = 'spiel'; betrete(L.ort); zu(); }
+// Spielstände der ersten Fassung: der beste alte Skill bleibt, für die anderen gibt es Gold zurück
+function hebeAn(l){
+  if(l.v === 1){ const a = Object.entries(l.skills).filter(([k]) => SKILLS[k]).sort((x, y) => y[1].stufe-x[1].stufe); l.plaetze = [{ skill:a[0]?.[0] || 'wirbel', stufe:a[0]?.[1].stufe || 1, an:true }]; l.wahl = {}; for(const [, s] of a.slice(1)){ l.gold += 150; for(let i=1;i<s.stufe;i++) l.gold += preisStufe(i, 0); } delete l.skills; l.v = 2; }
+  return l;
+}
 // ältere Spielstände kennen noch keine Klasse, und Themen können aus der Fragendatei verschwinden
 function pruefeThemen(){ const da = id => FRAGEN.themen.some(t => t.id === id); L.themen = L.themen.filter(da); if(!klassen().includes(L.klasse)) L.klasse = passendeKlasse(L.themen); L.themen = L.themen.filter(id => fuerKlasse(L.klasse).some(t => t.id === id)); if(!L.themen.length) L.themen = fuerKlasse(L.klasse).map(t => t.id); }
 const passendeKlasse = ids => klassen().find(k => ids.length && ids.every(id => fuerKlasse(k).some(t => t.id === id))) ?? klassen()[0];
