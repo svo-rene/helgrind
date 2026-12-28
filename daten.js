@@ -81,6 +81,6 @@ const GEGNER = {
   brocken:{ hp:150, v:58, d:17, r:30, xp:4 },
   zuender:{ hp:26, v:132, d:20, r:16, xp:1.5 }
 };
-const STUFENNAME = ['', 'leicht', 'mittel', 'schwer'];
+const STUFENNAME = ['', 'leicht (AFB I)', 'mittel (AFB II)', 'schwer'];
 
 function pz(v){ return Math.round(v*100) + ' %'; }

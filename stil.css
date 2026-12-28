@@ -127,3 +127,4 @@ button:disabled{cursor:default;opacity:.5}
 .buecher b{font-size:21px;font-weight:800;line-height:1.1;hyphens:auto}.buch h3{font-family:inherit;font-weight:800;font-size:21px}
 .buecher span{font-weight:500;font-size:16px}
 @media(max-width:560px){.skillwahl,.fuenf{grid-template-columns:repeat(3,minmax(0,1fr))}.faecher{grid-template-columns:1fr;gap:4px}.faecher .wahl{margin-bottom:6px}.buecher{grid-template-columns:1fr}.buch .buecher button{min-height:96px}.karte{gap:8px}.karte button{font-size:0}.karte svg{width:26px;height:26px}.karte u.o{width:8px}.karte u.s{height:8px}}
+.start>.reihe:last-child{position:sticky;bottom:-24px;background:#0c1311;margin-top:14px;padding:10px 0 24px;z-index:1}

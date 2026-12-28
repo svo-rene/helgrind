@@ -4,7 +4,7 @@ Dungeon-Lernspiel im Browser. Du läufst nur, die Skills kämpfen von allein.
 
 - **Monsterräume** geben XP für Talente, manchmal auch Gold.
 - **Bibliotheken** stellen Fragen und geben dafür Items und Gold.
-- **Gold** kauft Skills und Verbesserungen.
+- **Gold** steigert Skills und wechselt sie. Es gibt vier Reihen mit je fünf Skills, frei ab Level 1, 5, 11 und 18. Pro Reihe ist einer aktiv, je Stufe wählt man eine Verbesserung.
 - Jede Ebene ist eine Karte aus verbundenen Räumen. Geräumte Monsterräume lassen sich am Gong wiederholen.
 - Wer besiegt wird, wacht in der Bibliothek auf und behält alles.
 
@@ -18,7 +18,7 @@ Danach `http://localhost:8000` öffnen.
 
 ## Fragen ergänzen
 
-Alles steht in `fragen.json`. Ein neues Thema kommt in die Liste `themen`, seine Fragen in `fragen`. `klassen` legt fest, bei welchen Klassen das Thema zur Auswahl steht, zum Beispiel `[9, 10]`. Neue Klassen erscheinen dadurch von selbst. `stufe` ist 1 (leicht), 2 (mittel) oder 3 (schwer). Jede `id` darf nur einmal vorkommen. Die `id` eines Themas besteht nur aus Kleinbuchstaben und Ziffern.
+Alles steht in `fragen.json`. Ein neues Thema kommt in die Liste `themen`, seine Fragen in `fragen`. `klassen` legt fest, bei welchen Klassen das Thema zur Auswahl steht, zum Beispiel `[9, 10]`. Neue Klassen erscheinen dadurch von selbst. `stufe` ist 1 (leicht, AFB I), 2 (mittel, AFB II) oder 3 (schwer). Mit `"vorwahl": false` steht ein Thema zur Auswahl, ist aber nicht angekreuzt. Jede `id` darf nur einmal vorkommen. Die `id` eines Themas besteht nur aus Kleinbuchstaben und Ziffern.
 
 | typ | Felder |
 |---|---|
@@ -32,7 +32,8 @@ Mit `#klasse9-sql-ki` am Ende der Adresse sind Klasse und Themen vorausgewählt.
 
 ## Dateien
 
-- `daten.js`: alle Spielwerte, Skills, Talente, Items und die Schwierigkeit (`SCHWER`)
+- `daten.js`: Talente, Items, Gegner und die Schwierigkeit (`SCHWER`)
+- `skills.js`: die 20 Skills mit Werten, Verbesserungen und Wirkung
 - `spiel.js`: Spiellogik, Karte, Bosse
-- `zeichnen.js`, `bilder.js`: Grafik
+- `zeichnen.js`, `skillbilder.js`, `bilder.js`: Grafik
 - `tafeln.js`: Fragen, Heldentafel, Startbild

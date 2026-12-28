@@ -26,6 +26,8 @@ function kannKaufen(){ return REIHEN.some((lv, r) => { const p = L.plaetze[r]; r
 let wahl = { klasse:0, themen:[], skill:'wirbel' };
 const klassen = () => [...new Set(FRAGEN.themen.flatMap(t => t.klassen))].sort((a, b) => a-b);
 const fuerKlasse = k => FRAGEN.themen.filter(t => t.klassen.includes(k));
+// Themen mit "vorwahl": false stehen zur Auswahl, sind aber nicht von Anfang an angekreuzt
+const vorwahl = k => fuerKlasse(k).filter(t => t.vorwahl !== false).map(t => t.id);
 const anzahl = ids => FRAGEN.fragen.filter(f => ids.includes(f.thema)).length;
 // Auswahl von Klasse und Themen, nach Fächern gruppiert. a ist der Vorsatz der Knöpfe: Startbild oder laufendes Spiel.
 function themenwahl(k, ids, a){
@@ -160,11 +162,11 @@ function zeigeSieg(){ zeige(`<h1>Bezwungen!</h1><p>Der Aschefürst ist gefallen.
 
 /* ---------- Knöpfe ---------- */
 const tu = {
-  klasse(v){ wahl.klasse = +v; wahl.themen = fuerKlasse(+v).map(t => t.id); merkeWahl(); },
+  klasse(v){ wahl.klasse = +v; wahl.themen = vorwahl(+v); merkeWahl(); },
   thema(v){ wahl.themen = wechsle(wahl.themen, v); merkeWahl(); },
   alle(){ const t = fuerKlasse(wahl.klasse).map(t => t.id); wahl.themen = wahl.themen.length === t.length ? [] : t; merkeWahl(); },
   // dieselbe Auswahl im laufenden Spiel; ganz leer darf sie dort nicht werden
-  lklasse(v){ L.klasse = +v; L.themen = fuerKlasse(+v).map(t => t.id); zeigeHeld('fragen'); },
+  lklasse(v){ L.klasse = +v; L.themen = vorwahl(+v); zeigeHeld('fragen'); },
   lthema(v){ const t = wechsle(L.themen, v); if(t.length) L.themen = t; zeigeHeld('fragen'); },
   lalle(){ const t = fuerKlasse(L.klasse).map(t => t.id); L.themen = L.themen.length === t.length ? t.slice(0, 1) : t; zeigeHeld('fragen'); },
   skill(v){ wahl.skill = v; zeigeStart(); },
@@ -197,7 +199,7 @@ function hebeAn(l){
   return l;
 }
 // ältere Spielstände kennen noch keine Klasse, und Themen können aus der Fragendatei verschwinden
-function pruefeThemen(){ const da = id => FRAGEN.themen.some(t => t.id === id); L.themen = L.themen.filter(da); if(!klassen().includes(L.klasse)) L.klasse = passendeKlasse(L.themen); L.themen = L.themen.filter(id => fuerKlasse(L.klasse).some(t => t.id === id)); if(!L.themen.length) L.themen = fuerKlasse(L.klasse).map(t => t.id); }
+function pruefeThemen(){ const da = id => FRAGEN.themen.some(t => t.id === id); L.themen = L.themen.filter(da); if(!klassen().includes(L.klasse)) L.klasse = passendeKlasse(L.themen); L.themen = L.themen.filter(id => fuerKlasse(L.klasse).some(t => t.id === id)); if(!L.themen.length) L.themen = vorwahl(L.klasse); }
 const passendeKlasse = ids => klassen().find(k => ids.length && ids.every(id => fuerKlasse(k).some(t => t.id === id))) ?? klassen()[0];
 function tonAn(){ try{ audio ||= new AudioContext(); audio.resume(); }catch{} }
 huelle.addEventListener('click', e => { const k = e.target.closest('[data-a]'); if(k && !k.disabled) tu[k.dataset.a](k.dataset.v); });
@@ -220,7 +222,7 @@ async function start(d){
   FRAGEN = await (await fetch('fragen.json')).json(); // Vorauswahl aus der Adresse (#klasse9-sql-ki), sonst die letzte Auswahl, sonst die erste Klasse
   const teile = location.hash.slice(1).split('-'), hk = +(teile[0].match(/^klasse(\d+)$/)?.[1] || 0), ht = teile.filter(id => FRAGEN.themen.some(t => t.id === id)), alt = speicher.hol('tw-wahl', null);
   const w = hk || ht.length ? { klasse:hk || passendeKlasse(ht), themen:ht } : alt || { klasse:0, themen:[] };
-  wahl.klasse = klassen().includes(w.klasse) ? w.klasse : klassen()[0]; wahl.themen = fuerKlasse(wahl.klasse).map(t => t.id).filter(id => w.themen.includes(id)); if(!wahl.themen.length) wahl.themen = fuerKlasse(wahl.klasse).map(t => t.id);
+  wahl.klasse = klassen().includes(w.klasse) ? w.klasse : klassen()[0]; wahl.themen = fuerKlasse(wahl.klasse).map(t => t.id).filter(id => w.themen.includes(id)); if(!wahl.themen.length) wahl.themen = vorwahl(wahl.klasse);
   modus = 'start'; vorfuehrung(); if(!window.TEST) for(let i=0;i<150;i++) schritt(.033); zeigeStart(); if(d?.L) setzeFort(d.L); requestAnimationFrame(lauf);
 }
 { const hot = window.claude?.hot; hot?.snapshot?.(() => modus === 'spiel' ? { L:JSON.parse(JSON.stringify(stand())) } : {});
