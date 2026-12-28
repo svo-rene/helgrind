@@ -214,3 +214,8 @@ html{-webkit-text-size-adjust:100%}#feld,#hud{-webkit-user-select:none;user-sele
 
 button .g{white-space:nowrap}
 .klein2{font-size:16px;padding:8px 12px}
+#hinweis:not(:empty){left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:min(92vw,560px);padding:7px 14px;border-radius:12px;background:#0a0f0ed9;text-shadow:none;line-height:1.3}
+.wie{font-weight:700;margin-bottom:8px}#ort{text-shadow:0 0 4px #000,0 0 8px #000,0 2px 0 #000}
+@media(orientation:landscape) and (max-height:500px){#hinweis:not(:empty){max-width:46vw}}
+@media(orientation:landscape) and (max-height:500px){#fundB{left:16px;top:66px;transform:none}.buch pre{padding:8px 12px;margin:6px 0 8px;line-height:1.35}.buch .einsatz{padding:6px 12px}}
+@media(max-width:720px){.buch pre{white-space:pre-wrap;overflow-wrap:anywhere}}.antw em{white-space:nowrap;padding-left:10px}.mkopf .pro{display:block}

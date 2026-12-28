@@ -6,10 +6,10 @@ const kn = (a, v, t, k='', mehr='') => `<button type="button" data-a="${a}" data
 const HANDY = matchMedia('(pointer:coarse)').matches;
 let art = '', reiter = 'karte', B = null, lern = speicher.hol('tw-lern', {});
 
-function zeige(html, k){ art = k; pause = k !== 'start'; tasten.clear(); zeiger.an = false; tafel.className = k; huelle.className = k; tafel.innerHTML = html; huelle.hidden = false; huelle.scrollTop = 0; if(k !== 'start') tafel.focus({ preventScroll:true }); }
-function zu(){ art = ''; huelle.hidden = true; pause = false; hud(true); sichere(); }
+function zeige(html, k){ art = k; pause = k !== 'start'; tasten.clear(); zeiger.an = false; if(modus === 'spiel'){ sagT = 0; $('hinweis').textContent = ''; } tafel.className = k; huelle.className = k; tafel.innerHTML = html; huelle.hidden = false; huelle.scrollTop = 0; if(k !== 'start') tafel.focus({ preventScroll:true }); }
+function zu(){ if(R?.dinge) for(const d of R.dinge) if(d.art === 'gong' && abst(d, P) < d.r+P.r+14) d.nah = true; art = ''; huelle.hidden = true; pause = false; hud(true); sichere(); }
 $('dashB').addEventListener('pointerdown', e => { e.preventDefault(); if(modus === 'spiel' && !pause) dash(); });
-let sagT = 0; function sag(t, d=3){ if(modus !== 'spiel') return; $('hinweis').textContent = t; sagT = d; }
+function sag(t, d=3){ if(modus !== 'spiel') return; $('hinweis').textContent = t; sagT = d; }
 
 /* ---------- Leisten ---------- */
 let hudT = 0;
@@ -67,7 +67,7 @@ function waehleFrage(themen, stufe){
   zuletzt.push(b.id); if(zuletzt.length > 12) zuletzt.shift(); return b;
 }
 const tName = id => FRAGEN.themen.find(t => t.id === id)?.name || id;
-const goldFuer = s => Math.round(SCHWER.gold*[0,1,1.5,2.1][s]*(1+.2*L.best)*(1+.1*tal('nase'))*(tal('haendler') ? 2 : tal('gruendlich') ? .6 : 1));
+const goldFuer = s => Math.round(SCHWER.gold*[0,1,1.5,2.1][s]*(1+.32*L.best)*(1+.05*Math.min(10, L.serie))*(1+.1*tal('nase'))*(tal('haendler') ? 2 : tal('gruendlich') ? .6 : 1));
 const ruhig = () => !R.aktiv && !R.wartet && !R.gegner.length;
 // zweck: fund (untersuchen und aufwerten), schmied (Item verstärken) oder kraft (legendäre Kraft übertragen)
 function frage(zweck, item, stufe, mehr){
@@ -76,21 +76,21 @@ function frage(zweck, item, stufe, mehr){
 const schmelzChance = () => Math.min(1, SCHMELZ.gut+.04*tal('glueck'));
 const farbname = r => `<b style="color:var(--r${r})">${FARBE[r]}</b>`;
 function einsatz(){ // worum es bei dieser Frage geht
-  const i = B.item; if(B.zweck === 'schmied') return `${esc(i.name)} schmieden. Richtig: alle Werte +10 %. Falsch: Es geht schief, alle Werte −5 %.`;
+  const i = B.item; if(B.zweck === 'schmied') return `${esc(i.name)} schmieden. Richtig: alle Werte +15 %. Falsch: Es geht schief, alle Werte −5 %.`;
   if(B.zweck === 'kraft') return `Kraft von ${esc(i.name)} übertragen. Falsch: Das Gold ist weg, sonst passiert nichts.`;
-  if(B.zweck === 'schmelz') return `${esc(i.name)} und ${esc(L.items[B.platz].name)} verschmelzen. Richtig: ${Math.round(schmelzChance()*100)} % Chance, sonst zerbricht das schwächere. Falsch: beide zerbrechen.`;
+  if(B.zweck === 'schmelz') return `${esc(i.name)} und ${esc(L.items[B.platz].name)} verschmelzen. Richtig: ${Math.round(schmelzChance()*100)} % Chance, sonst zerbricht das schwächere. Falsch: beide zerbrechen.`;
   if(!i.kennt) return `Unbekannt: ${SLOTS[i.slot][0]}. Richtig: Du erkennst das Item und kannst es ${i.mal}-mal aufwerten. Falsch: Du erkennst es, aber es bleibt, wie es ist.`;
-  return `${esc(i.name)}. Richtig: ${Math.round(chance(i)*100)} % Chance auf ${farbname(i.rang+1)}${chance(i) < 1 ? ', sonst Werte +8 %' : ''}. Falsch: Schluss mit Aufwerten und Werte −5 %.`;
+  return `${esc(i.name)}. Richtig: ${Math.round(chance(i)*100)} % Chance auf ${farbname(i.rang+1)}${chance(i) < 1 ? ', sonst Werte +8 %' : ''}. Falsch: Schluss mit Aufwerten und Werte −5 %.`;
 }
 function maleFrage(){
   const f = B.f, z = B.fertig, viele = f.richtig?.length > 1; let e = '';
   if(f.typ === 'auswahl') e = `<div class="antw">${B.ord.map((o, n) => z && !f.richtig.includes(o) && !B.an.has(o) ? '' : kn('antw', o, `<b>${n+1}</b>${esc(f.antworten[o])}${z && !z.ok ? `<em>${f.richtig.includes(o) ? B.an.has(o) ? 'richtig, von dir' : 'richtig' : 'deine Antwort'}</em>` : ''}`, z ? f.richtig.includes(o) ? 'gut' : B.an.has(o) ? 'schlecht' : '' : B.weg.has(o) ? 'weg' : B.an.has(o) ? 'an' : '', z || B.weg.has(o) ? 'disabled' : `aria-pressed="${B.an.has(o)}"`)).join('')}</div>`;
-  if(f.typ === 'reihenfolge') e = `<div class="antw">${(z ? f.teile.map((_, i) => i) : B.ord).map(o => { const p = B.folge.indexOf(o); return kn('ordne', o, `<b>${z ? o+1 : p < 0 ? '·' : p+1}</b>${esc(f.teile[o])}`, z ? p === o ? 'gut' : 'schlecht' : p < 0 ? '' : 'an', z ? 'disabled' : ''); }).join('')}</div>`;
+  if(f.typ === 'reihenfolge') e = `${z && !z.ok ? '<p><b>So ist es richtig:</b></p>' : ''}<div class="antw">${(z ? f.teile.map((_, i) => i) : B.ord).map(o => { const p = B.folge.indexOf(o); return kn('ordne', o, `<b>${z ? o+1 : p < 0 ? '·' : p+1}</b>${esc(f.teile[o])}${z && p !== o ? `<em>bei dir auf ${p+1}</em>` : ''}`, z ? p === o ? 'gut' : '' : p < 0 ? '' : 'an', z ? 'disabled' : ''); }).join('')}</div>`;
   if(f.typ === 'luecke' || f.typ === 'zahl') e = `<label class="klein" for="eingabe">Deine Antwort${f.einheit ? ` in ${esc(f.einheit)}` : ''}</label><br><input id="eingabe" autocomplete="off" autocapitalize="off" spellcheck="false" ${f.typ === 'zahl' ? 'inputmode="decimal"' : ''} value="${esc(B.text)}" ${z ? 'disabled' : ''}>`;
   const hinweis = { auswahl:viele ? 'Mehrere Antworten sind richtig.' : '', reihenfolge:'Tippe die Teile in der richtigen Reihenfolge an.' }[f.typ] || '';
   zeige(`${z ? '' : `<p class="einsatz">${einsatz()}</p>`}<h3>${esc(tName(f.thema))}, ${STUFENNAME[f.stufe]}</h3>
-  <p class="frage">${esc(f.frage)}</p>${f.code ? `<pre>${esc(f.code)}</pre>` : ''}${hinweis && !z ? `<p class="klein" style="margin-bottom:8px">${hinweis}</p>` : ''}${e}
-  ${B.tipp && !z ? `<p class="klein" style="margin-top:10px">${esc(B.tipp)}</p>` : ''}
+  <p class="frage">${esc(f.frage)}</p>${f.code ? `<pre>${esc(f.code)}</pre>` : ''}${hinweis && !z ? `<p class="wie">${hinweis}</p>` : ''}${e}
+  ${B.tipp && !z ? `<p class="wie" style="margin-top:10px">${esc(B.tipp)}</p>` : ''}
   ${z ? `<div class="urteil ${z.ok ? '' : 'nein'}" role="status"><b>${z.ok ? `Richtig${z.gold ? `, +${z.gold} Gold` : ''}.` : viele && [...B.an].every(o => f.richtig.includes(o)) ? 'Nur zum Teil richtig, es fehlt noch etwas.' : 'Leider falsch.'}</b> ${z.ok || !z.lsg ? '' : `Richtig ist: ${esc(z.lsg)}. `}${esc(f.erklaerung)}</div>${ergebnis()}`
     : `<div class="reihe">${kn('pruefe','','Antworten','haupt')}${L.joker > 0 ? kn('joker','',`Joker (${L.joker})`) : ''}</div>`}`, 'buch');
   if(z) tafel.querySelector('.haupt')?.focus({ preventScroll:true }); else { const i = $('eingabe'); if(i && matchMedia('(hover:hover)').matches) i.focus(); }
@@ -102,7 +102,7 @@ function pruefe(){
   if(f.typ === 'reihenfolge'){ if(B.folge.length < f.teile.length) return; ok = B.folge.every((o, i) => o === i); }
   if(f.typ === 'luecke'){ if(!B.text.trim()) return; ok = f.loesungen.some(l => glatt(l) === glatt(B.text)); lsg = f.loesungen[0]; }
   if(f.typ === 'zahl'){ let e = B.text.replace(/[^\d.,−-]/g, '').replace('−', '-'); if(/^-?[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(e)) e = e.replace(/\./g, ''); const n = parseFloat(e.replace(',', '.')); if(isNaN(n)) return; ok = Math.abs(n-f.loesung) <= (f.toleranz || 1e-9); lsg = `${String(f.loesung).replace('.', ',')} ${f.einheit || ''}`.trim(); }
-  if(!ok && B.zweck === 'fund' && tal('meister') && !i.zweit){ i.zweit = true; B.tipp = 'Das stimmt noch nicht. Als Meisterschüler hast du einen zweiten Versuch.'; B.an.clear(); B.folge = []; klang.falsch(); return maleFrage(); }
+  if(!ok && B.zweck === 'fund' && tal('meister') && !i.zweit){ i.zweit = true; B.tipp = 'Das stimmt noch nicht. Als Meisterschüler hast du einen zweiten Versuch.'; if(f.typ === 'auswahl') for(const o of B.an) if(!f.richtig.includes(o)) B.weg.add(o); B.an.clear(); B.folge = []; klang.falsch(); return maleFrage(); }
   const l = lern[f.id] ||= { r:0, f:0, z:0 }, wieder = l.offen; ok ? l.r++ : l.f++; l.offen = !ok; l.z = Date.now(); speicher.setz('tw-lern', lern);
   const gold = ok && B.zweck === 'fund' ? Math.round(goldFuer(f.stufe)*(wieder ? 1.5 : 1)) : 0; L.gold += gold; ok ? (L.richtig++, L.serie++) : (L.falsch++, L.serie = 0);
   let was = '';
@@ -123,9 +123,9 @@ function joker(){
 }
 
 /* ---------- Funde ---------- */
-const WAS = { erkannt:'Erkannt! Du kannst es jetzt aufwerten.', erkanntAus:'Erkannt, aber aufwerten geht bei diesem Item nicht mehr.', aus:'Das Aufwerten ist vorbei, die Werte sinken um 5 %.', zerstoert:'Volles Risiko, falsche Antwort: Das Item ist zerbrochen.', trost:'Die Farbe bleibt diesmal gleich, aber alle Werte steigen um 8 %.', stark:'Gelungen! Alle Werte steigen um 10 %.', schief:'Schiefgegangen. Alle Werte sinken um 5 %.', kraft:'Gelungen! Die legendäre Kraft steckt jetzt im neuen Item.', eins:'Verschmolzen! Alle Werte stecken jetzt in einem Item.', weg:'Falsche Antwort: Beide Items sind zerbrochen.', halb:'Richtig, aber Pech gehabt: Das schwächere Item ist zerbrochen, dieses bleibt dir.', kraftAus:'Schiefgegangen. Die Kraft bleibt, wo sie war.' };
+const WAS = { erkannt:'Erkannt! Du kannst es jetzt aufwerten.', erkanntAus:'Erkannt, aber aufwerten geht bei diesem Item nicht mehr.', aus:'Das Aufwerten ist vorbei, die Werte sinken um 5 %.', zerstoert:'Volles Risiko, falsche Antwort: Das Item ist zerbrochen.', trost:'Die Farbe bleibt diesmal gleich, aber alle Werte steigen um 8 %.', stark:'Gelungen! Alle Werte steigen um 15 %.', schief:'Schiefgegangen. Alle Werte sinken um 5 %.', kraft:'Gelungen! Die legendäre Kraft steckt jetzt im neuen Item.', eins:'Verschmolzen! Alle Werte stecken jetzt in einem Item.', weg:'Falsche Antwort: Beide Items sind zerbrochen.', halb:'Richtig, aber Pech gehabt: Das schwächere Item ist zerbrochen, dieses bleibt dir.', kraftAus:'Schiefgegangen. Die Kraft bleibt, wo sie war.' };
 const leiter = i => `<div class="leiter" aria-label="Farbe ${FARBE[i.rang]}">${FARBE.map((n, r) => `<i class="${r <= i.rang ? 'an' : ''} ${r === i.rang ? 'hier' : ''}" style="--r:var(--r${r})">${n}</i>`).join('')}</div>`;
-const nochMal = i => kannAufwerten(i) ? `${kn('untersuche', L.funde.indexOf(i), 'Weiter aufwerten', 'haupt')}<span class="klein">${Math.round(chance(i)*100)} % Chance auf ${FARBE[i.rang+1]}, Frage: ${STUFENNAME[FRAGE_FUER[i.rang+1]]}. Noch ${i.mal} Aufwertung${i.mal === 1 ? '' : 'en'}.</span>` : '';
+const nochMal = i => kannAufwerten(i) ? `${kn('untersuche', L.funde.indexOf(i), 'Weiter aufwerten', 'haupt')}<span class="klein">${Math.round(chance(i)*100)} % Chance auf ${FARBE[i.rang+1]}, Frage: ${STUFENNAME[FRAGE_FUER[i.rang+1]]}. Noch ${i.mal} Aufwertung${i.mal === 1 ? '' : 'en'}.</span>` : '';
 const warumFertig = i => i.rang === 4 ? 'Mehr geht nicht: Dieses Item ist legendär.' : i.aus ? 'Nach einer falschen Antwort lässt sich dieses Item nicht weiter aufwerten.' : 'Alle Aufwertungen sind verbraucht.';
 function ergebnis(){
   const i = B.item, w = B.fertig.was, z = B.zweck; if(z !== 'fund') return `<p class="was ${w === 'eins' || B.fertig.ok && w !== 'weg' ? 'gut' : ''}">${WAS[w]}</p>${w === 'weg' ? '' : `<div class="items eins">${itemBild(z === 'kraft' && B.fertig.ok ? L.items[B.ziel] : i)}</div>`}<div class="reihe">${z === 'schmied' ? schmiedKnopf(B.platz) : ''}${kn('reiter', z === 'schmied' ? 'items' : 'funde', 'Fertig', z === 'schmied' && kannSchmieden(i) ? '' : 'haupt')}</div>`;
@@ -134,7 +134,7 @@ function ergebnis(){
 function fundTafel(i){
   const n = L.funde.indexOf(i), ziele = i.leg ? Object.keys(L.items).filter(p => L.items[p] && !L.items[p].leg) : [], g = preisKraft(), partner = i.verschmolzen ? [] : plaetzeFuer(i).filter(p => L.items[p] && !L.items[p].verschmolzen);
   return `${leiter(i)}<div class="reihe eng">${nochMal(i) || `<span class="klein">${warumFertig(i)}</span>`}</div><div class="items eins">${itemWahl(i, n)}</div>
-  ${partner.length ? `<details class="uebertrag"><summary>Mit einem getragenen Item verschmelzen</summary><p class="klein">Kostet ${g} Gold und eine Frage. Richtig: ${Math.round(schmelzChance()*100)} % Chance auf ein Item mit den Werten von beiden (gleiche Werte: der kleinere zählt halb), sonst zerbricht das schwächere. Falsch: beide zerbrechen.</p><div class="items">${partner.map(p => `<div class="item" style="--f:${RANG[verschmilz(L.items[p], i).rang].f}"><span class="klein">So sähe es aus, zusammen mit ${esc(L.items[p].name)}</span>${werteListe(verschmilz(L.items[p], i))}${kn('schmelze', n+'|'+p, `Verschmelzen <span class="g">${g}</span>`, '', L.gold >= g ? '' : 'disabled')}</div>`).join('')}</div></details>` : ''}
+  ${partner.length ? `<details class="uebertrag"><summary>Mit einem getragenen Item verschmelzen</summary><p class="klein">Kostet ${g} Gold und eine Frage. Richtig: ${Math.round(schmelzChance()*100)} % Chance auf ein Item mit den Werten von beiden (gleiche Werte: der kleinere zählt halb), sonst zerbricht das schwächere. Falsch: beide zerbrechen.</p><div class="items">${partner.map(p => `<div class="item" style="--f:${RANG[verschmilz(L.items[p], i).rang].f}"><span class="klein">So sähe es aus, zusammen mit ${esc(L.items[p].name)}</span>${werteListe(verschmilz(L.items[p], i))}${kn('schmelze', n+'|'+p, `Verschmelzen <span class="g">${g}</span>`, '', L.gold >= g ? '' : 'disabled')}</div>`).join('')}</div></details>` : ''}
   ${ziele.length ? `<details class="uebertrag"><summary>Kraft auf ein anderes Item übertragen</summary><p class="klein">Kostet ${g} Gold und eine schwere Frage. Klappt es, geht dieses Item darin auf.</p><div class="wahl">${ziele.map(p => kn('kraft', n+'|'+p, `${PLATZNAME(p)}: ${esc(L.items[p].name)}`, '', L.gold >= g ? '' : 'disabled')).join('')}</div></details>` : ''}
   <div class="reihe">${kn('reiter','funde','Später entscheiden')}${kn('verkaufe', n, `Verkaufen <span class="g">${preisItem(i)}</span>`)}</div>`;
 }
@@ -160,7 +160,7 @@ const besser = (i, platz) => itemPunkte(i) > itemPunkte(L.items[platz]);
 // Karte zum Auswählen. Sind beide Ringe belegt, wird mit beiden verglichen.
 function itemWahl(i, n){
   let p = plaetzeFuer(i); const leer = p.find(x => !L.items[x]); if(leer) p = [leer];
-  return `<div class="item" style="--f:${RANG[i.rang].f}">${itemKopf(i)}${p.map(x => `${itemVergleich(i, x)}${kn('nimm', n+'|'+x, p.length > 1 ? `${PLATZNAME(x)} tauschen` : 'Anlegen', p.length < 2 && besser(i, x) ? 'haupt' : '')}`).join('')}</div>`;
+  return `<div class="item" style="--f:${RANG[i.rang].f}">${itemKopf(i)}${p.map(x => `${itemVergleich(i, x)}${kn('nimm', n+'|'+x, p.length > 1 ? `${PLATZNAME(x).replace('r Ring', 'n Ring')} tauschen` : 'Anlegen', p.length < 2 && besser(i, x) ? 'haupt' : '')}`).join('')}</div>`;
 }
 
 /* ---------- Heldentafel ---------- */
@@ -172,8 +172,8 @@ function zeigeHeld(r){
 }
 const TBILD = { schwert:'M19 3l2 2-9 11-3 1-2 3-3-3 3-2 1-3z', ziel:'M12 3a9 9 0 100 18 9 9 0 000-18zm0 3a6 6 0 110 12 6 6 0 010-12zm0 3.500a2.500 2.500 0 100 5 2.500 2.500 0 000-5z', kreis:'M12 2l3 4h-2v4h4V8l4 4-4 4v-2h-4v4h2l-3 4-3-4h2v-4H7v2l-4-4 4-4v2h4V6H9z', krone:'M3 7l5 4 4-7 4 7 5-4-2 12H5z', hammer:'M4 5h12l4 4v3h-6V9l-1 1v11H9V10H4z', blitz:'M14 2L5 13h5l-2 9 10-12h-6z', bombe:'M10 8a7 7 0 107 7c0-2-1-4-2-5l2-2 2 1 1-2-4-3-3 3c-1 0-2 1-3 1z', totenkopf:'M12 3c-5 0-8 3-8 7 0 3 1 4 3 5v4h10v-4c2-1 3-2 3-5 0-4-3-7-8-7zM8.500 9a2 2 0 110 4 2 2 0 010-4zm7 0a2 2 0 110 4 2 2 0 010-4z', wuerfel:'M5 4h14v16H5zM9 7a1.500 1.500 0 100 3 1.500 1.500 0 000-3zm6 7a1.500 1.500 0 100 3 1.500 1.500 0 000-3zm-3-3.500a1.500 1.500 0 100 3 1.500 1.500 0 000-3z', flamme:'M13 2c1 4 6 6 6 12a7 7 0 01-14 0c0-3 2-5 3-6 0 2 1 3 2 3 2-2 1-6 3-9z', flocke:'M11 2h2v5l3-2 1 2-4 2v2l2-1 .5-4 2 .3-.3 2.700L21 8l1 2-3 1 2 2-1 2-4-2-2 1 2 1 4-2 1 2-2 2 1 2-2 1-3-3-2-1v7h-2v-7l-5 4-2-1 1-2-2-2 1-2 4 2 2-1-2-1-4 2-1-2 2-2-3-1 1-2 4 1.500 2 1.500V9L7 7l1-2 3 2z', uhr:'M12 2a10 10 0 100 20 10 10 0 000-20zm-1 4h2v6l4 2-1 2-5-3z', kette:'M8 7a5 5 0 000 10h3v-3H8a2 2 0 010-4h3V7zm5 0v3h3a2 2 0 010 4h-3v3h3a5 5 0 000-10zm-4 4h6v2H9z', schild:'M12 2l8 3v6c0 5-3 9-8 11-5-2-8-6-8-11V5z', faust:'M5 9V6h3v3h1V4h3v5h1V5h3v5h1V7h3v8c0 4-3 6-7 6s-8-2-8-7z', stiefel:'M7 3h7v9l7 4v4H5v-5l2-2z', magnet:'M4 3h5v9a3 3 0 006 0V3h5v9a8 8 0 01-16 0zm0 3h5v2H4zm11 0h5v2h-5z', pfeil:'M3 9h9V4l9 8-9 8v-5H3z', fluegel:'M2 5c8 0 15 1 20 3-2 2-4 3-7 3 1 1 2 1 3 1-2 3-5 4-8 3v3C5 17 2 12 2 5z', berg:'M2 20L9 6l4 7 2-3 7 10z', herz:'M12 21C5 15 2 12 2 8a5 5 0 0110-2 5 5 0 0110 2c0 4-3 7-10 13z', tropfen:'M12 2c4 6 7 9 7 13a7 7 0 01-14 0c0-4 3-7 7-13z', muenze:'M12 2a10 10 0 100 20 10 10 0 000-20zm0 4l2 4 4 .5-3 3 1 4.500-4-2-4 2 1-4.500-3-3 4-.5z', buch:'M3 4c4 0 7 1 9 3 2-2 5-3 9-3v14c-4 0-7 1-9 3-2-2-5-3-9-3z', stern:'M12 2l3 7 7 .5-5.500 5L18 22l-6-4-6 4 1.500-7.500L2 9.500 9 9z', lupe:'M10 2a8 8 0 105 14l5 6 2-2-6-5a8 8 0 00-6-13zm0 3a5 5 0 110 10 5 5 0 010-10z', beutel:'M8 2h8l-2 5c5 3 7 7 7 10 0 3-3 5-9 5s-9-2-9-5c0-3 2-7 7-10z', unendlich:'M7 7a5 5 0 100 10c2 0 4-2 5-3 1 1 3 3 5 3a5 5 0 100-10c-2 0-4 2-5 3-1-1-3-3-5-3zm0 3c1 0 2 1 3 2-1 1-2 2-3 2a2 2 0 010-4zm10 0a2 2 0 010 4c-1 0-2-1-3-2 1-1 2-2 3-2z' };
 const talentBild = b => `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="${TBILD[b]}"/></svg>`;
-// „30 % mehr Reichweite“ grün, „10 % weniger Lauftempo“ rot
-const faktoren = m => { const z = Object.entries(m).map(([k, v]) => [v*FAKTOR[k][1] > 0, `${Math.round(Math.abs(v)*100)} % ${v > 0 ? 'mehr' : 'weniger'} ${FAKTOR[k][0]}`]).sort((a, b) => b[0]-a[0]); return z.map(([g, t]) => `<span class="${g ? 'pro' : 'contra'}">${t}</span>`).join(''); };
+// „30 % mehr Reichweite“ grün, „10 % weniger Lauftempo“ rot
+const faktoren = m => { const z = Object.entries(m).map(([k, v]) => [v*FAKTOR[k][1] > 0, `${Math.round(Math.abs(v)*100)} % ${v > 0 ? 'mehr' : 'weniger'} ${FAKTOR[k][0]}`]).sort((a, b) => b[0]-a[0]); return z.map(([g, t]) => `<span class="${g ? 'pro' : 'contra'}">${t}</span>`).join(''); };
 function talentInfo(t){
   const r = L.talente[t.id] || 0, sp = sperre(t), inaktiv = t.krass && r && !tal(t.id), werte = Object.entries(t.w).map(([k, v]) => `<span class="pro">${eigenText(k, v)}</span>`).join('');
   const neu = weg => `<ul class="v">${vergleich(vorherNachher(() => { if(weg) delete L.talente[weg]; L.talente[t.id] = r+1; }))}</ul>`;
@@ -215,12 +215,12 @@ function skillDetail(k, p, offen, r){
   else {
     const x = wert(k), offenW = offeneWahl(p), g = L.frei ? 0 : preisStufe(p.stufe, r);
     if(offenW > 0) e += `<p><b>Wähle eine Verbesserung für Stufe ${w.length+2}${offenW > 1 ? ` (noch ${offenW} offen)` : ''}</b></p><div class="wahl3">${angebot(k).map(o => { const [n, m] = verbesserung(k, o); return kn('verbessere', o, `<b>${n}</b><small>${modText(k, m)}</small><ul class="v">${skillVergleich(k, () => { (L.wahl[k] ||= []).push(o); })}</ul>`, 'kann'); }).join('')}</div>`;
-    else e += `<div class="reihe">${kn('steigere', r, `Auf Stufe ${p.stufe+1} ${g ? `<span class="g">${g}</span>` : '(gratis)'}`, L.gold >= g ? 'haupt' : '', L.gold >= g ? '' : 'disabled')}<span class="klein">+${p.stufe < 10 ? 17 : 10} % Schaden und eine Verbesserung deiner Wahl${[3,6,13].includes(p.stufe) ? ', diesmal eine besondere' : ''}</span></div><ul class="v">${skillVergleich(k, () => { L.plaetze[r].stufe++; })}</ul>`;
+    else e += `<div class="reihe">${kn('steigere', r, `Auf Stufe ${p.stufe+1} ${g ? `<span class="g">${g}</span>` : '(gratis)'}`, L.gold >= g ? 'haupt' : '', L.gold >= g ? '' : 'disabled')}<span class="klein">+${p.stufe < 10 ? 17 : 10} % Schaden und eine Verbesserung deiner Wahl${[3,6,13].includes(p.stufe) ? ', diesmal eine besondere' : ''}</span></div><ul class="v">${skillVergleich(k, () => { L.plaetze[r].stufe++; })}</ul>`;
     e += `<p class="klein" style="margin-top:12px">Schaden ${Math.round(x.d)} ${einheit(k)}${d.takt ? `, alle ${komma(x.takt)} s` : ''}, Reichweite ${Math.round(x.r)}${d.was ? `, ${d.was}: ${x.n}` : ''}</p>`;
     const fest = L.wahl[k] || []; if(fest.length) e += `<ul class="gewaehlt">${fest.map((o, i) => { const [n, m] = verbesserung(k, o); return `<li><b>${i+2}</b> ${n}: ${modText(k, m)}</li>`; }).join('')}</ul>`;
     e += `<div class="reihe">${kn('schalte', r, p.an ? 'Ausschalten' : 'Einschalten')}${fest.length ? kn('neuwahl', k, `Verbesserungen neu wählen <span class="g">${preisWechsel(r)}</span>`, '', L.gold >= preisWechsel(r) ? '' : 'disabled') : ''}</div>`;
   }
-  return `<div class="detail"><h3>${d.name}</h3><p>${d.text}</p>${hier ? '' : `<p class="klein">Besondere Verbesserungen: ${d.spezial.map(([n, m]) => `${n} (${modText(k, m)})`).join('; ')}</p>`}${kombiVon(k).map(x => { const o = x.a === k ? x.b : x.a; return `<p class="klein"><b class="${KN.has(x.name) ? 'plus' : ''}">Kombi mit ${SKILLS[o].name} (Reihe ${SKILLS[o].reihe+1}), ${x.name}:</b> ${x.text}</p>`; }).join('')}${e}</div>`;
+  return `<div class="detail"><h3>${d.name}</h3><p>${d.text}</p>${e}${hier ? '' : `<p class="klein">Besondere Verbesserungen: ${d.spezial.map(([n, m]) => `${n} (${modText(k, m)})`).join('; ')}</p>`}${kombiVon(k).map(x => { const o = x.a === k ? x.b : x.a; return `<p class="klein"><b class="${KN.has(x.name) ? 'plus' : ''}">Kombi mit ${SKILLS[o].name} (Reihe ${SKILLS[o].reihe+1}), ${x.name}:</b> ${x.text}</p>`; }).join('')}</div>`;
 }
 // Schmiede: getragene Items mit Gold und einer richtigen Antwort verstärken
 const kannSchmieden = i => (i.schmied || 0) < schmiedGrenze();
@@ -254,18 +254,20 @@ const SEITE = {
   },
   items(){
     const p = x => { const i = L.items[x]; return `<div class="item platz${i ? '' : ' leer'}" style="grid-area:${x};${i ? `--f:${RANG[i.rang].f}` : ''}">${slotBild(PLAETZE[x])}<div>${i ? `<span class="klein">${PLATZNAME(x)}${i.schmied ? `, ${i.schmied}-mal geschmiedet` : ''}${i.verschmolzen ? ', verschmolzen' : ''}</span><b>${esc(i.name)}</b>${werteListe(i)}${schmiedKnopf(x)}` : `<span>${PLATZNAME(x)}</span><span class="klein">noch leer</span>`}</div></div>`; };
-    return `<div class="puppe">${Object.keys(PLAETZE).map(p).join('')}<div class="mitte"><canvas id="puppe" width="360" height="400" aria-hidden="true"></canvas><ul class="summe">${Object.keys(EIGEN).map(k => `<li><span>${EIGEN[k].name}</span><b>${EIGEN[k].f(S[k])}</b></li>`).join('')}</ul></div></div><p class="klein" style="margin-top:12px">Schmieden kostet Gold und eine Frage. Richtig: alle Werte des Items +10 %, höchstens ${schmiedGrenze()}-mal. Falsch: Es geht schief, das Gold ist weg und die Werte sinken um 5 %. Verschmelzen kannst du ein Item bei deinen Funden.</p>`;
+    return `<div class="puppe">${Object.keys(PLAETZE).map(p).join('')}<div class="mitte"><canvas id="puppe" width="360" height="400" aria-hidden="true"></canvas><ul class="summe">${Object.keys(EIGEN).map(k => `<li><span>${EIGEN[k].name}</span><b>${EIGEN[k].f(S[k])}</b></li>`).join('')}</ul></div></div><p class="klein" style="margin-top:12px">Schmieden kostet Gold und eine Frage. Richtig: alle Werte des Items +10 %, höchstens ${schmiedGrenze()}-mal. Falsch: Es geht schief, das Gold ist weg und die Werte sinken um 5 %. Verschmelzen kannst du ein Item bei deinen Funden.</p>`;
   },
   team(){
     const pl = teamPlaetze(), an = teamAn(), next = PLATZ_PREIS[pl], id = TEAM[teamWahl.id] ? teamWahl.id : an[0] || 'mira', h = TEAM[id], da = L.team[id], mit = an.includes(id);
     return `<p class="tstand"><span>Mithelden kämpfen neben dir.<br>Teamplätze: ${an.length} von ${pl} besetzt</span>${next ? kn('teamPlatz', '', `Platz ${pl+1} kaufen <span class="g">${next}</span>`, 'klein2', L.gold < next ? 'disabled' : '') : ''}</p>
     <div class="helden">${Object.entries(TEAM).map(([k, t]) => `<button data-a="teamHeld" data-v="${k}" aria-pressed="${k === id}" class="${an.includes(k) ? 'dabei' : L.team[k] ? '' : 'fremd'}" style="--f:${t.f}"><canvas data-team="${k}" width="180" height="180" aria-hidden="true"></canvas><span>${t.name}</span></button>`).join('')}</div>
-    <section class="mitheld" style="--f:${h.f}"><div class="mkopf"><div><b>${h.name}</b><span class="klein">${h.art}${da ? mit ? ', ist dabei' : ', macht Pause' : ''}</span></div>${da ? kn('teamRolle', id, mit ? 'Pause' : 'Mitnehmen', mit ? '' : 'haupt', !mit && an.length >= pl ? 'disabled' : '') : kn('teamKauf', id, `Anheuern <span class="g">${preisHeld()}</span>`, 'haupt', L.gold < preisHeld() ? 'disabled' : '')}</div>
-    ${da ? ['support','aura'].map(art => teamSkills(id, art)).join('') : `<p class="klein">Jeder Held kann jeden Support-Skill und jede Aura tragen. Du entscheidest, wer was bekommt.</p>`}</section>`;
+    <section class="mitheld" style="--f:${h.f}"><div class="mkopf"><div><b>${h.name}</b><span class="pro">${h.gabe[0]}</span><span class="klein">${h.art}${da ? mit ? ', ist dabei' : ', ruht sich aus' : ''}</span></div>${da ? kn('teamRolle', id, mit ? 'Ausruhen' : 'Mitnehmen', mit ? '' : 'haupt', !mit && an.length >= pl ? 'disabled' : '') : kn('teamKauf', id, `Anheuern <span class="g">${preisHeld()}</span>`, 'haupt', L.gold < preisHeld() ? 'disabled' : '')}</div>
+    ${da ? teamSkills(id, 'support')+(da.support ? teamSkills(id, 'aura') : '<p class="klein" style="margin-top:12px">Danach kannst du auch eine Aura vergeben.</p>') : `<p class="klein">Jeder Mitheld schießt von Anfang an mit. Dazu gibst du einen Support-Skill und eine Aura, beides wählst du frei.</p>`}</section>`;
   },
-  fragen(){ return `<p>Hier kannst du Klasse und Themen auch mitten im Lauf ändern. Dein Fortschritt bleibt.</p>${themenwahl(L.klasse, L.themen, 'l')}<h3>Dein Lernstand</h3><p class="klein">Sicher heißt: zuletzt richtig beantwortet.</p><ul class="stand">${L.themen.map(id => { const q = FRAGEN.fragen.filter(f => f.thema === id), da = q.filter(f => lern[f.id]), gut = da.filter(f => !lern[f.id].offen).length, offen = da.length-gut; return `<li><span>${esc(tName(id))}</span><b>${gut} von ${q.length} sicher${offen ? `, ${offen} zum Wiederholen` : ''}</b><i style="--k:${q.length ? gut/q.length : 0}"></i></li>`; }).join('')}</ul>`; },
-  pause(){ return `${bilanz()}<div class="reihe">${kn('reiter','fragen','Themen ändern')}${kn('ton','', stumm ? 'Ton einschalten' : 'Ton ausschalten')}${kn('effekte','', effekte < 1 ? 'Skill-Effekte kräftiger' : 'Skill-Effekte schwächer')}${document.fullscreenEnabled ? kn('vollbild','', document.fullscreenElement ? 'Vollbild beenden' : 'Vollbild') : ''}${kn('ende','','Zum Startbild')}</div><p class="klein" style="margin-top:14px">${HANDY ? 'Zieh mit einem Finger, um zu laufen. Ein zweiter Finger oder der Pfeilknopf löst den Dash aus.' : 'Tasten: WASD oder Pfeile laufen, Leertaste macht einen Dash, F zeigt deine Funde, E öffnet diese Tafel, M die Karte, Esc schließt.'} Der Lauf wird in diesem Browser gespeichert.</p>`; }
+  fragen(){ return `<p>Hier kannst du Klasse und Themen auch mitten im Lauf ändern. Dein Fortschritt bleibt.</p>${themenwahl(L.klasse, L.themen, 'l')}${lernstand()}`; },
+  pause(){ return `<div class="reihe">${kn('reiter','fragen','Klasse und Themen')}${kn('ton','', stumm ? 'Ton einschalten' : 'Ton ausschalten')}${kn('effekte','', effekte < 1 ? 'Skill-Effekte kräftiger' : 'Skill-Effekte schwächer')}${document.fullscreenEnabled ? kn('vollbild','', document.fullscreenElement ? 'Vollbild beenden' : 'Vollbild') : ''}${kn('ende','','Zum Startbild')}</div><p class="klein" style="margin-top:14px">${HANDY ? 'Zieh mit einem Finger, um zu laufen. Ein zweiter Finger oder der Pfeilknopf löst den Dash aus.' : 'Tasten: WASD oder Pfeile laufen, Leertaste macht einen Dash, F zeigt deine Funde, E öffnet diese Tafel, M die Karte, Esc schließt.'} Der Lauf wird in diesem Browser gespeichert.</p>${lernstand()}${bilanz()}`; }
 };
+// Sicher heißt: mindestens zweimal richtig und zuletzt nicht falsch
+function lernstand(){ return `<h3 style="margin-top:20px">Dein Lernstand</h3><ul class="stand">${L.themen.map(id => { const q = FRAGEN.fragen.filter(f => f.thema === id), da = q.map(f => lern[f.id]).filter(Boolean), offen = da.filter(l => l.offen).length, gut = da.filter(l => !l.offen && l.r > 1).length, eins = da.length-offen-gut; return `<li><span>${esc(tName(id))}</span><b>${gut} sicher, ${eins} einmal richtig${offen ? `, ${offen} zum Wiederholen` : ''}</b><i style="--k:${q.length ? (gut+eins/2)/q.length : 0}"></i></li>`; }).join('')}</ul><p class="klein">Sicher ist eine Frage nach zwei richtigen Antworten. Falsch beantwortete Fragen kommen wieder und bringen dann mehr Gold.</p>`; }
 function bilanz(){ const m = Math.floor(L.zeit/60); return `<div class="zahlen">${[[L.siege,'Monster besiegt'],[L.richtig,'Fragen richtig'],[L.falsch,'Fragen falsch'],[L.tode,'Mal aufgewacht'],[m,'Minuten im Kampf']].map(([z, t]) => `<div><b>${z}</b>${t}</div>`).join('')}</div>`; }
 function zeigeSieg(){ zeige(`<h1>Bezwungen!</h1><p>Der Aschefürst ist gefallen. Du hast alle drei Ebenen geschafft. Jetzt beginnt der Endlosmodus: Auf jeder Ebene liegt ein Fluch mehr, und alle Funde starten eine Farbe höher. Wie tief kommst du?</p>${bilanz()}<div class="reihe">${kn('tiefer','','In den Endlosmodus','haupt')}${kn('ende','','Zum Startbild')}</div>`, 'held'); }
 
@@ -359,7 +361,7 @@ document.addEventListener('visibilitychange', () => { if(document.hidden && modu
 let alt = 0, traege = 0;
 function lauf(t){ requestAnimationFrame(lauf); const dt = Math.min(.045, (t-alt)/1000||0); alt = t;
   if(dt > .001 && !document.hidden){ traege = traege*.98 + (dt > .026 ? .02 : 0); if(traege > .6 && DPR > 1){ DPRMAX = Math.max(1, DPR-.5); groesse(); traege = 0; } }
-  if(!pause && !(modus === 'start' && ruhigeBilder && zeit > 4)){ schritt(dt); if((sagT -= dt) < 0) $('hinweis').textContent = ''; }
+  if(!pause && !(modus === 'start' && ruhigeBilder && zeit > 4)){ if(R.sieg) R.sieg.t += dt; schritt(R.sieg?.t < .9 ? dt*.3 : dt); if((sagT -= dt) < 0) $('hinweis').textContent = ''; }
   if((hudT -= dt) < 0){ hudT = .1; hud(); } male(); }
 async function start(d){
   FRAGEN = await (await fetch('fragen.json')).json(); // Vorauswahl aus der Adresse (#klasse9-sql-ki), sonst die letzte Auswahl, sonst die erste Klasse

@@ -42,7 +42,7 @@ function werteJetzt(){
   const M = { schaden:1, leben:1, flaeche:1, tempo:1, takt:1, erlitten:1 }, dazu = (m, n=1) => { for(const k in m) M[k] *= Math.pow(1+m[k], n); };
   const s = { schaden:0, leben:100 + (L.level-1)*5, flaeche:0, tempo:0, takt:0, krit:.05, regen:1, panzer:0 };
   for(const id in L.talente){ const n = tal(id), t = TALENT[id]; if(!n) continue; for(const k in t.w) s[k] += n*t.w[k]; dazu(t.m, n); } if(L.weg) dazu(WEG[L.weg][2]);
-  for(const id of teamAn()){ const a = L.team[id].aura; if(a) for(const [k, v] of Object.entries(auraWerte(a))) s[k] += v; }
+  for(const id of teamAn()){ for(const [k, v] of Object.entries(TEAM[id].gabe[1])) s[k] += v; const a = L.team[id].aura; if(a) for(const [k, v] of Object.entries(auraWerte(a))) s[k] += v; }
   const trag = tal('traeger') ? 1.6 : 1; for(const i of Object.values(L.items)) if(i) for(const [k, v] of i.werte) s[k] += v*trag;
   if(tal('asket')){ const leer = Object.keys(PLAETZE).filter(p => !L.items[p]).length; M.schaden *= 1+.12*leer; M.erlitten *= 1-.03*leer; }
   let mal = 1; for(const p of L.plaetze) if(wirkt(p)){ mal += SM[p.skill].leben; s.tempo += SM[p.skill].lauf; }
@@ -129,12 +129,12 @@ function richteEin(r, nochmal){
   r.schrein = (r.typ === 'kampf' || r.typ === 'elite') && Math.random() < .45 ? aus(Object.keys(SCHREIN)) : null;
 }
 function flueche(typ){ const f = mische(Object.keys(FLUCH).filter(f => typ !== 'mini' || f !== 'masse' && f !== 'elite')), l = mische(Object.keys(LOHN)); return [[f[0], l[0]], [f[1], l[1]]]; }
-// leere Plätze kommen dreimal so oft dran
-const zufallsArt = () => PLAETZE[aus(Object.keys(PLAETZE).flatMap(p => Array(L?.items?.[p] ? 1 : 3).fill(p)))];
+// leere und schwache Plätze kommen öfter dran
+const zufallsArt = () => PLAETZE[aus(Object.keys(PLAETZE).flatMap(p => Array(L?.items?.[p] ? 5-(L.items[p].rang || 0) : 7).fill(p)))];
 const verflucht = f => R.fluch?.[0] === f || !!L.last?.includes(f);
 const wachs = (b, t) => Math.pow(b, Math.min(t, 17))*Math.pow(1+(b-1)*.5, Math.max(0, t-17)); // im Endlosmodus flacher
 function neuerLauf(themen, skill){
-  L = { v:5, weg:null, team:{}, teamAn:[], hs:{}, ebene:1, karte:baueEbene(1), ort:0, funde:[], frei:0, joker:0, last:[], hp:100, gold:0, xp:0, level:1, punkte:0, talente:{}, plaetze:[{ skill, stufe:1, an:true }], wahl:{}, items:{}, serie:0, best:0, themen, tode:0, siege:0, richtig:0, falsch:0, zeit:0, gewonnen:false };
+  L = { v:5, weg:null, team:{}, teamAn:[], hs:{}, ebene:1, karte:baueEbene(1), ort:0, funde:[], frei:0, joker:0, last:[], hp:100, gold:0, xp:0, level:1, punkte:0, talente:{}, plaetze:[{ skill, stufe:1, an:true }], wahl:{}, items:{}, serie:0, best:0, geschafft:0, themen, tode:0, siege:0, richtig:0, falsch:0, zeit:0, gewonnen:false };
   L.funde.push(neuerFund('waffe', 0, 3)); S = null; P.hp = 100; berechne(); modus = 'spiel'; betrete(0); sichere();
 }
 const stand = () => { L.hp = P.hp; return L; };
@@ -147,11 +147,11 @@ const zusatz = (k, z) => !!L.hs[k]?.z.includes(z);
 const teamK = n => 1+.25*(n-1);
 function auraWerte(k, st = L.hs[k]?.st || 1){ const h = HSKILL[k], w = {}, m = teamK(st)*(zusatz(k, 'stark') ? 1.5 : 1); for(const q in h.w) w[q] = h.w[q]*m; for(const z of L.hs[k]?.z || []) for(const [q, v] of Object.entries(h.z[z][2] || {})) w[q] = (w[q] || 0)+v; return w; }
 const preisHeld = () => TEAM_PREIS[Object.keys(L.team).length] || 1500;
-const preisLernen = () => 60+30*Object.keys(L.hs).length;
+const preisLernen = () => 80;
 const preisHStufe = k => Math.round(50*Math.pow(1.32, L.hs[k].st-1)/5)*5;
 const preisZusatz = k => [150, 300, 500][L.hs[k].z.length];
 const TT = {}, TP = {};                           // Takte und Orte der Mithelden
-const teamKraft = k => Math.pow(1.13, (L.hs[k]?.st || 1)-1)*(1+L.level*.05)*kraft();
+const teamKraft = k => (L.teamAn.includes('mira') ? 1.25 : 1)*Math.pow(1.13, (L.hs[k]?.st || 1)-1)*(1+L.level*.05)*kraft();
 function teamSchritt(dt){
   const an = teamAn(), kampf = R.gegner.length > 0;
   an.forEach((id, i) => {
@@ -159,7 +159,7 @@ function teamSchritt(dt){
     const zx = klemm(P.x+z[0], 20, R.w-20), zy = klemm(P.y+z[1], 24, R.h-16), d = Math.hypot(zx-o.x, zy-o.y), v = Math.min(1, dt*(d > 160 ? 9 : 5)); if(d > 14){ o.x += (zx-o.x)*v; o.y += (zy-o.y)*v; if(Math.abs(zx-o.x) > 3) o.dir = zx < o.x ? -1 : 1; } o.rennt = d > 22; o.ph += dt; o.wirkt = Math.max(0, (o.wirkt || 0)-dt);
     if(kampf && (o.cd -= dt) <= 0){ o.cd = 1.2; const e = naechster(o.x, o.y, 460); if(e){ if(!o.rennt) o.dir = e.x < o.x ? -1 : 1; R.geschosse.push({ art:'funke', f:TEAM[id].f, x:o.x, y:o.y-24, a:Math.atan2(e.y-e.r*.5-o.y+24, e.x-o.x), v:560, r:8, d:8*(1+L.level*.05)*kraft(), id:'team', t:.8, hat:new Set() }); } }
     const k = L.team[id].support; if(!k || (TT[k] = (TT[k] ?? 1)-dt) > 0 || !kampf && k !== 'sammeln') return;
-    const h = HSKILL[k], hz = z => zusatz(k, z), m = teamK(L.hs[k].st); TT[k] = h.takt*(hz('eil') ? .7 : 1)/(k === 'schild' ? Math.min(2.5, m) : 1); o.wirkt = .45; TWIRKT[k](o, m, hz, (h.schaden || 0)*teamKraft(k));
+    const h = HSKILL[k], hz = z => zusatz(k, z), m = teamK(L.hs[k].st); TT[k] = h.takt*(an.includes('tilo') ? .85 : 1)*(hz('eil') ? .7 : 1)/(k === 'schild' ? Math.min(2.5, m) : 1); o.wirkt = .45; if(h.takt > 3 && kampf) R.texte.push({ x:o.x, y:o.y-58, s:h.name, f:TEAM[id].f, t:.9, g:15 }); TWIRKT[k](o, m, hz, (h.schaden || 0)*teamKraft(k));
   });
 }
 const TWIRKT = {
@@ -168,7 +168,7 @@ const TWIRKT = {
   frost(o, m, hz, d){ const r = 210*(hz('weit') ? 1.5 : 1); ring(P.x, P.y, r, '#8fdcf0', .4); for(const e of [...R.gegner]) if(abst(e, P) < r+e.r){ e.kalt = Math.max(e.kalt || 0, 2); if(hz('starr')) e.starr = Math.max(e.starr || 0, 1); treffe(e, d); } },
   beben(o, m, hz, d){ const e = dichtester(520); if(!e) return; const r = 120*(hz('weit') ? 1.5 : 1); R.knalle.push([e.x, e.y, r, 0, '#ffb04a']); const los = () => { flecken(e.x, e.y, r*.7, '', true); ring(e.x, e.y, r, '#ffb04a', .35); for(const g of [...R.gegner]) if(abst(g, e) < r+g.r) treffe(g, d); }; los(); if(hz('doppelt')) R.plan.push({ t:.5, f:los, immer:true }); },
   schild(o, m, hz){ P.schild = hz('zwei') ? 2 : 1; ring(P.x, P.y, 60, '#dfe8e0', .35); },
-  mal(o, m, hz){ let n = Math.round(5+m)+(hz('mehr') ? 6 : 0); for(const e of [...R.gegner].sort((a, b) => b.max-a.max)) if(abst(e, P) < 620 && n-- > 0){ e.schock = Math.max(e.schock || 0, 3); funken(e.x, e.y-e.r, '#c9a6ff', 4); if(hz('biss')) treffe(e, e === R.boss ? e.max*.004 : e.hp*(e.elite ? .02 : .08)); } },
+  mal(o, m, hz){ let n = Math.round(4*m+2)+(hz('mehr') ? 6 : 0); for(const e of [...R.gegner].sort((a, b) => b.max-a.max)) if(abst(e, P) < 620 && n-- > 0){ e.schock = Math.max(e.schock || 0, 3); funken(e.x, e.y-e.r, '#c9a6ff', 4); if(hz('biss')) treffe(e, e === R.boss ? e.max*.004 : e.hp*(e.elite ? .02 : .08)); } },
   ruf(o, m, hz){ P.trommel = zeit+(hz('lang') ? 8 : 4); P.trommelK = Math.min(.8, .2*m); ring(o.x, o.y, 90, '#ffd84a', .4); if(hz('mut')) P.hp = Math.min(S.leben, P.hp+S.leben*.05); },
   sammeln(){ for(const q of R.kugeln) if(!(q.warte > 0)) q.zu = true; }
 };
@@ -179,6 +179,7 @@ const GROESSE = { kampf:[1700,1250], elite:[1700,1250], mini:[1300,1000], boss:[
 const MASSE = { kampf:1, elite:1 };                // Räume mit vielen Monstern
 function nimmAlles(){ if(R && modus === 'spiel') for(const k of R.kugeln) if(!k.weg){ if(k.art === 'fund') L.funde.push(k.w); if(k.art === 'stufe') L.frei++; if(k.art === 'gold') L.gold += k.w; k.weg = true; } }
 function betrete(id, her){
+  sagT = 0; $('hinweis').textContent = '';
   nimmAlles();
   const d = L.karte[id], segen = R?.segen; let [w, h] = GROESSE[d.typ];
   if(MASSE[d.typ]){ w = 1450 + (id*137%5)*110; h = 1050 + (id*89%4)*110; }
@@ -196,17 +197,17 @@ function betrete(id, her){
 }
 // Geräumter Raum: Gong für neue Monster, beim Boss die Treppe
 function raumRuhig(){
-  const boss = R.d.typ === 'boss'; R.dinge.push(boss ? { art:'treppe', x:R.w/2, y:R.h*.3, r:44, nah:true, ab:zeit+4 } : { art:'gong', x:R.w/2, y:R.h/2, r:36, nah:true, ab:zeit+3 });
+  const boss = R.d.typ === 'boss'; R.dinge.push(boss ? { art:'treppe', x:R.w/2, y:R.h*.3, r:44, nah:false, ab:zeit+4 } : { art:'gong', x:R.w/2, y:R.h/2, r:36, nah:true, ab:zeit+3 });
 }
 function starteRaum(fluch){
   const d = R.d, t = d.tiefe; R.wartet = false; R.fluch = fluch || null; R.aktiv = true; R.frei = !!d.frei; R.dinge = R.dinge.filter(d => d.art !== 'gong'); R.hpMax = P.hp;
   if(d.schrein){ const [x, y] = [[.5,.5],[.3,.32],[.7,.68],[.68,.3]][d.id%4]; R.dinge.push({ art:'schrein', k:d.schrein, x:x*R.w, y:y*R.h, r:34 }); R.pfeiler = R.pfeiler.filter(p => Math.hypot(p.x-x*R.w, p.y-y*R.h) > 110); }
   if(d.typ === 'boss') return starteBoss(); if(d.typ === 'mini') return starteMini();
   const e = d.typ === 'elite', m = verflucht('masse') ? 1.6 : 1;
-  R.rest = R.gesamt = Math.round((SCHWER.anzahl + Math.min(12, t)*SCHWER.anzahlJeTiefe)*(e ? .5 : 1)*m*(L.best || d.frei || L.ebene > 1 ? 1 : L.siege < 60 ? .4 : .7)); R.max = Math.min(130, SCHWER.gleichzeitig + t*SCHWER.gleichzeitigJeTiefe);
+  R.rest = R.gesamt = Math.round((SCHWER.anzahl + Math.min(12, t)*SCHWER.anzahlJeTiefe)*(e ? .5 : 1)*m*(L.ebene > 1 ? 1 : Math.min(1, .4+.1*(L.geschafft ?? 9)))*Math.max(.4, 1-.18*(d.pech || 0))); R.max = Math.min(130, SCHWER.gleichzeitig + t*SCHWER.gleichzeitigJeTiefe);
   R.elite = (e ? 3+Math.min(3, Math.floor(t/5)) : t < 1 ? 0 : Math.min(4, 1+Math.floor(t/5))) + (verflucht('elite') ? 4 : 0); R.eliteBei = R.elite;
   for(let i=0;i<3;i++) rudel();
-  sag(R.elite ? `${R.gesamt} Monster, ${R.elite} Elite` : `${R.gesamt} Monster`, 2.5);
+  if(d.pech) sag('Ein Teil der Monster ist geflohen. Diesmal wird es leichter.', 4); else sag(R.elite ? `${R.gesamt} Monster, ${R.elite} Elite` : `${R.gesamt} Monster`, 2.5);
 }
 function punktFern(min=330, max=640){
   for(let i=0;i<30;i++){ const a = zf(6.283), r = zf(max, min), x = P.x+Math.cos(a)*r, y = P.y+Math.sin(a)*r; if(x>60&&y>60&&x<R.w-60&&y<R.h-60&&!R.pfeiler.some(p=>Math.hypot(p.x-x,p.y-y)<80)) return { x, y }; }
@@ -247,21 +248,22 @@ function starteMini(){
 }
 function raumFrei(){
   const d = R.d, erstes = !d.frei, b = BEUTE[d.typ], lohn = R.fluch?.[1], o = R.letzter || P; R.frei = true; R.aktiv = false; d.frei = true;
-  L.best = Math.max(L.best, d.tiefe); R.schuesse = []; R.zonen = []; for(const k of R.kugeln) k.zu = true;
+  L.best = Math.max(L.best, d.tiefe); L.geschafft = (L.geschafft ?? 9)+1; d.pech = 0; R.schuesse = []; R.zonen = []; for(const k of R.kugeln) k.zu = true;
   P.hp = Math.min(S.leben, P.hp + S.leben*.25); L.joker = tal('joker')+(mitDabei('aklug') ? 1 : 0);
   // Beute: Erster Durchgang wie an der Tür gezeigt, Wiederholungen starten eine Farbe tiefer
   const n = b.n+(lohn === 'fund' ? 1 : 0)+(Math.random() < .3*tal('sammler') ? 1 : 0), ab = b.ab-(erstes ? 0 : 1)+(lohn === 'farbe' ? 1 : 0)+(L.ebene > 3 ? 1 : 0), lege = (art, w, i) => R.kugeln.push({ x:klemm(o.x+zf(70,-70), 40, R.w-40), y:klemm(o.y+zf(70,-70), 40, R.h-40), art, w, warte:.9+i*.25 });
   for(let i=0;i<n;i++) lege('fund', neuerFund(i ? zufallsArt() : d.art, klemm(ab+(Math.random() < .1*tal('auge') ? 1 : 0), 0, 3), b.mal+(lohn === 'mal' ? 3 : 0)+tal('mehr')-tal('sammler')), i);
-  const gold = 60*(1+.25*d.tiefe); for(const g of [erstes && d.extra === 'gold', lohn === 'gold', d.typ === 'mini' || d.typ === 'boss']) if(g) for(let i=0;i<5;i++) lege('gold', Math.round(gold*zf(.24,.16)), i*.3);
+  const gold = 50*(1+.2*d.tiefe); for(const g of [erstes && d.extra === 'gold', lohn === 'gold', d.typ === 'mini' || d.typ === 'boss']) if(g) for(let i=0;i<5;i++) lege('gold', Math.round(gold*zf(.24,.16)), i*.3);
   if(erstes && d.extra === 'stufe') lege('stufe', 1, n); if(lohn === 'stufe') lege('stufe', 1, n+1);
   if(R.segen){ R.segen = null; berechne(); } R.fluch = null; R.dinge = R.dinge.filter(d => d.art !== 'schrein');
   richteEin(d, true); raumRuhig(); sag(d.typ === 'boss' ? 'Geschafft! Die Treppe ist frei.' : 'Geschafft! Die Türen sind offen.', 3); klang.stufe(); hud(true); sichere();
 }
+const TODTIPP = ['Tipp: Lauf im Kreis um die Monster, statt stehen zu bleiben.', 'Tipp: Beim Dash trifft dich nichts. Nutz ihn, wenn du umzingelt bist.', 'Tipp: Mit Gold steigerst du deinen Skill. Das hilft am schnellsten.', 'Tipp: Werte deine Funde mit Fragen auf.', 'Tipp: Ein Mitheld im Team kämpft mit und kann dich heilen.'];
 function tod(){
   if(modus === 'start'){ P.hp = S.leben; return; }
   const leer = !L.funde.length; if(leer) L.funde.push(neuerFund(zufallsArt(), 0, 3));
-  L.tode++; betrete(0); klang.falsch();
-  sag(`Zu stark! Du erwachst im Lager. ${leer ? 'Dort liegt ein Fund für dich.' : 'Untersuche deine Funde, dann bist du stärker.'}`, 6); schuettel = 0;
+  L.tode++; R.d.pech = (R.d.pech || 0)+1; const wo = R.d.typ; betrete(0); klang.falsch();
+  sag(`Besiegt! Du bist wieder im Lager. ${leer ? 'Dort liegt ein Fund für dich.' : L.punkte ? 'Du hast noch Talentpunkte frei.' : wo === 'boss' || wo === 'mini' ? 'Rote Flächen am Boden schlagen gleich ein. Lauf vorher hinaus.' : TODTIPP[(L.tode-1)%TODTIPP.length]}`, 7); schuettel = 0;
 }
 function naechsteEbene(){ nimmAlles();
   L.ebene++; L.last = L.ebene > 3 ? mische(['eile','wucht','zaeh','traege']).slice(0, Math.min(4, L.ebene-3)) : []; L.karte = baueEbene(L.ebene); betrete(0);
@@ -290,10 +292,10 @@ function besiegt(e){
   e.tot = true; R.letzter = e; R.siege++; if(modus === 'spiel') L.siege++;
   const f = GEGNER[e.typ]?.f || '#f4c752'; flecken(e.x, e.y, e.r*(e === R.boss ? 2.4 : 1.25), f);
   funken(e.x, e.y-e.r*.6, f, e.elite || e.bossNr !== undefined ? 26 : 6);
-  if(e === R.boss){ R.boss = null; R.plan = []; R.zonen = []; schuettel = 14; klang.schlag(); for(const g of R.gegner) g.hp = Math.min(g.hp, 1); for(let i=0;i<(e.mini ? 12 : 24);i++) R.kugeln.push({ x:e.x+zf(90,-90), y:e.y+zf(90,-90), art:'xp', w:(9+1.6*R.d.tiefe) }); return; }
+  if(e === R.boss){ if(modus === 'spiel'){ R.sieg = { t:0, n:e.name || $('bossN').textContent, mini:!!e.mini }; ring(e.x, e.y, 260, '#f4c752', .9); ring(e.x, e.y, 420, '#ffffff', 1.2); funken(e.x, e.y-20, '#f4c752', 40); klang.stufe(); } R.boss = null; R.plan = []; R.zonen = []; schuettel = 14; klang.schlag(); for(const g of R.gegner) g.hp = Math.min(g.hp, 1); for(let i=0;i<(e.mini ? 12 : 24);i++) R.kugeln.push({ x:e.x+zf(90,-90), y:e.y+zf(90,-90), art:'xp', w:(9+1.6*R.d.tiefe) }); return; }
   if(R.kugeln.length < 160) R.kugeln.push({ x:e.x, y:e.y, art:'xp', w:e.xp }); else { const k = aus(R.kugeln); if(k.art === 'xp') k.w += e.xp; else gibXp(e.xp); }
   if(Math.random() < .022 || e.elite) R.kugeln.push({ x:e.x+14, y:e.y, art:'hp', w:.15 });
-  if(e.elite) for(let i=0;i<2+e.elite.length;i++) R.kugeln.push({ x:e.x+zf(40,-40), y:e.y+zf(40,-40), art:'gold', w:Math.round(6*(1+.25*R.d.tiefe)) });
+  if(e.elite) for(let i=0;i<2+e.elite.length;i++) R.kugeln.push({ x:e.x+zf(40,-40), y:e.y+zf(40,-40), art:'gold', w:Math.round(5*(1+.2*R.d.tiefe)) });
   if(e.typ === 'dieb') for(let i=0;i<8;i++) R.kugeln.push({ x:e.x+zf(50,-50), y:e.y+zf(50,-50), art:'gold', w:Math.round(10*(1+.25*R.d.tiefe)) });
   if(kann(e, 'teiler') || e.typ === 'gallert') for(let i=0;i<7;i++) R.marken.push({ x:klemm(e.x+zf(80,-80),30,R.w-30), y:klemm(e.y+zf(80,-80),30,R.h-30), typ:'schleim', t:.4 });
   if(tal('blut') || tal('raub')) P.hp = Math.min(S.leben, P.hp+S.leben*(.002*tal('blut')+.006*tal('raub')));
@@ -530,14 +532,14 @@ function kleinkram(dt){
   for(const k of R.kugeln){
     if(k.warte > 0){ if((k.warte -= dt) <= 0) k.zu = true; continue; }
     const d = abst(k, P); if(d < m) k.zu = true;
-    if(k.zu){ k.v = (k.v||160)+900*dt; k.x += (P.x-k.x)/(d||1)*k.v*dt; k.y += (P.y-k.y)/(d||1)*k.v*dt; if(d < 24+k.v*dt){ k.weg = true; if(k.art === 'xp') gibXp(k.w); else if(k.art === 'gold') gibGold(k.w); else if(k.art === 'fund'){ L.funde.push(k.w); klang.stufe(); R.texte.push({ x:P.x, y:P.y-60, s:`Unbekannt: ${SLOTS[k.w.slot][0]}`, f:RANG[k.w.ab].f, t:1.6, g:20 }); sag(`${L.funde.length > 1 ? L.funde.length+' Funde warten' : 'Ein Fund wartet'} darauf, untersucht zu werden`, 4); hud(true); sichere(); } else if(k.art === 'stufe'){ L.frei++; klang.stufe(); R.texte.push({ x:P.x, y:P.y-80, s:'Skillstufe gratis!', f:'#8fe3a8', t:1.6, g:20 }); hud(true); sichere(); } else P.hp = Math.min(S.leben, P.hp+S.leben*k.w); } }
+    if(k.zu){ k.v = (k.v||160)+900*dt; k.x += (P.x-k.x)/(d||1)*k.v*dt; k.y += (P.y-k.y)/(d||1)*k.v*dt; if(d < 24+k.v*dt){ k.weg = true; if(k.art === 'xp') gibXp(k.w); else if(k.art === 'gold') gibGold(k.w); else if(k.art === 'fund'){ L.funde.push(k.w); klang.stufe(); R.texte.push({ x:P.x, y:P.y-60-24*R.texte.filter(t => t.g === 20).length, s:`Unbekannt: ${SLOTS[k.w.slot][0]}`, f:RANG[k.w.ab].f, t:1.6, g:20 }); sag(`${L.funde.length > 1 ? L.funde.length+' Funde warten' : 'Ein Fund wartet'} darauf, untersucht zu werden`, 4); hud(true); sichere(); } else if(k.art === 'stufe'){ L.frei++; klang.stufe(); R.texte.push({ x:P.x, y:P.y-80, s:'Skillstufe gratis!', f:'#8fe3a8', t:1.6, g:20 }); hud(true); sichere(); } else P.hp = Math.min(S.leben, P.hp+S.leben*k.w); } }
   }
   R.kugeln = R.kugeln.filter(k => !k.weg);
   for(const p of R.teilchen){ p.t -= dt; if(!p.ring){ p.x += p.vx*dt; p.y += p.vy*dt; p.vy += 420*dt; } } R.teilchen = R.teilchen.filter(p => p.t > 0);
   for(const t of R.texte){ t.t -= dt; t.y -= 34*dt; } R.texte = R.texte.filter(t => t.t > 0);
   for(const b of R.blitze) b.t -= dt; R.blitze = R.blitze.filter(b => b.t > 0);
   for(const d of R.dinge){
-    const nah = abst(d, P) < d.r+P.r+14; if(!nah){ d.nah = false; continue; } if(d.nah || d.ab > zeit) continue; d.nah = true;
+    const nah = abst(d, P) < d.r+P.r+14; if(!nah){ d.nah = false; continue; } if(d.nah) continue; if(d.ab > zeit){ if(d.art === 'gong') d.nah = true; continue; } d.nah = true;
     if(d.art === 'schrein'){ if(!R.aktiv) continue; const s = SCHREIN[d.k]; d.weg = true; const lang = s.t+5*tal('schrein'); R.segen = { k:d.k, t:lang, t0:lang }; berechne(); funken(d.x, d.y, s.f, 24); ring(P.x, P.y, 160, s.f, .5); klang.stufe(); sag(`${s.name}: ${s.text} für ${s.t+5*tal('schrein')} Sekunden`, 3); }
     if(d.art === 'gong'){ klang.schlag(); zeigeFluch(); }
     if(d.art === 'pult'){ L.funde.length ? zeigeHeld('funde') : sag('Keine Funde da. Besiegte Räume bringen neue.', 3); }
@@ -545,7 +547,7 @@ function kleinkram(dt){
   }
   R.dinge = R.dinge.filter(d => !d.weg);
 }
-function gibXp(n){ if(modus !== 'spiel') return; klang.xp(); L.xp += n*(1+.06*tal('lehre'))*(1+(mitDabei('aklug') ? .08*teamK(L.hs.aklug.st)*(zusatz('aklug', 'stark') ? 1.5 : 1) : 0)+(mitDabei('sammeln') && zusatz('sammeln', 'xp') ? .1 : 0)); while(L.xp >= xpBedarf(L.level)){ L.xp -= xpBedarf(L.level); L.level++; L.punkte++; berechne(); P.hp = Math.min(S.leben, P.hp+S.leben*.3); klang.stufe(); sag(REIHEN.includes(L.level) ? `Level ${L.level}: neue Skill-Reihe frei! Öffne „Held“.` : `Level ${L.level}: +5 Leben und ein Talentpunkt`, REIHEN.includes(L.level) ? 6 : 2.5); R.teilchen.push({ x:P.x, y:P.y, ring:130, t:.5, f:'#fff3c4' }); } }
+function gibXp(n){ if(modus !== 'spiel') return; klang.xp(); L.xp += n*(1+.06*tal('lehre'))*(1+(teamAn().includes('samir') ? .1 : 0)+(mitDabei('aklug') ? .08*teamK(L.hs.aklug.st)*(zusatz('aklug', 'stark') ? 1.5 : 1) : 0)+(mitDabei('sammeln') && zusatz('sammeln', 'xp') ? .1 : 0)); while(L.xp >= xpBedarf(L.level)){ L.xp -= xpBedarf(L.level); L.level++; L.punkte++; berechne(); P.hp = Math.min(S.leben, P.hp+S.leben*.3); klang.stufe(); sag(REIHEN.includes(L.level) ? `Level ${L.level}: neue Skill-Reihe frei! Öffne „Held“.` : `Level ${L.level}: +5 Leben und ein Talentpunkt`, REIHEN.includes(L.level) ? 6 : 2.5); R.teilchen.push({ x:P.x, y:P.y, ring:130, t:.5, f:'#fff3c4' }); } }
 function gibGold(n){ if(modus === 'spiel'){ L.gold += Math.round(n*(mitDabei('sammeln') ? 1+.08*teamK(L.hs.sammeln.st)+(zusatz('sammeln', 'gold') ? .15 : 0) : 1)); klang.gold(); } }
 
 /* ---------- Items ---------- */
@@ -553,7 +555,7 @@ function gibGold(n){ if(modus === 'spiel'){ L.gold += Math.round(n*(mitDabei('sa
 function neuerFund(slot, ab, mal){
   const alle = SLOTEIGEN[slot], erst = slot === 'ring' ? aus(HAUPT) : alle[0], tiefe = L?.best || 0;
   const wurf = [erst, ...mische(alle.filter(k => k !== erst))].slice(0, 4).map((k, i) => [k, EIGEN[k].w*(1+EIGEN[k].z*tiefe)*(i ? .85 : 1.15)*zf(1.12, .9)]);
-  return { slot, ab, mal, tiefe, wurf, kennt:false, rang:ab, guete:1, name:`${aus(SLOTS[slot][1])} ${EIGEN[wurf[0][0]].n}` };
+  return { slot, ab, mal, tiefe, wurf, kennt:false, rang:ab, guete:1, name:`${aus(SLOTS[slot][1])} ${aus(EIGEN[wurf[0][0]].n)}` };
 }
 // Rechnet die Werte eines Items aus Wurf, Farbe und Güte neu aus
 function forme(i){
@@ -578,7 +580,7 @@ function verschmilz(a, b){
   const [i, j] = b.rang > a.rang ? [b, a] : [a, b], w = new Map(i.werte); for(const [k, v] of j.werte) w.set(k, w.has(k) ? Math.max(w.get(k), v)+Math.min(w.get(k), v)*SCHMELZ.halb : v);
   const legs = [...new Set([i.leg, j.leg].filter(Boolean))]; return { slot:i.slot, rang:i.rang, tiefe:i.tiefe, name:i.name, werte:[...w], leg:legs[0], leg2:legs[1], schmied:Math.max(i.schmied || 0, j.schmied || 0), verschmolzen:true };
 }
-const preisItem = i => Math.round(SCHWER.gold*[.5,.9,1.6,2.6,4][i.kennt === false ? i.ab : i.rang]*(1+.2*L.best));
+const preisItem = i => Math.round((i.kennt === false ? .6 : 1)*SCHWER.gold*[.5,.9,1.6,2.6,4][i.kennt === false ? i.ab : i.rang]*(1+.2*L.best));
 const preisSchmied = i => Math.round(SCHMIED.gold*(1+(i.schmied || 0)*.7)*(1+.15*L.best)*(1-.12*tal('schmiede'))/5)*5;
 const preisKraft = () => Math.round(SCHMIED.gold*4*(1+.15*L.best)/5)*5;
 const schmiedGrenze = () => SCHMIED.mal + Math.max(0, L.ebene-3);
