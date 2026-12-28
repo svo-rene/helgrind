@@ -18,7 +18,7 @@ Danach `http://localhost:8000` öffnen.
 
 ## Fragen ergänzen
 
-Alles steht in `fragen.json`. Ein neues Thema kommt in die Liste `themen`, seine Fragen in `fragen`. `stufe` ist 1 (leicht), 2 (mittel) oder 3 (schwer). Jede `id` darf nur einmal vorkommen. Die `id` eines Themas besteht nur aus Kleinbuchstaben und Ziffern.
+Alles steht in `fragen.json`. Ein neues Thema kommt in die Liste `themen`, seine Fragen in `fragen`. `klassen` legt fest, bei welchen Klassen das Thema zur Auswahl steht, zum Beispiel `[9, 10]`. Neue Klassen erscheinen dadurch von selbst. `stufe` ist 1 (leicht), 2 (mittel) oder 3 (schwer). Jede `id` darf nur einmal vorkommen. Die `id` eines Themas besteht nur aus Kleinbuchstaben und Ziffern.
 
 | typ | Felder |
 |---|---|
@@ -28,7 +28,7 @@ Alles steht in `fragen.json`. Ein neues Thema kommt in die Liste `themen`, seine
 | `reihenfolge` | `teile` in richtiger Reihenfolge |
 
 Überall möglich: `code` für einen abgesetzten Block. Pflicht: `frage` und `erklaerung`.
-Mit `#sql-ki` am Ende der Adresse sind nur diese Themen vorausgewählt.
+Mit `#klasse9-sql-ki` am Ende der Adresse sind Klasse und Themen vorausgewählt.
 
 ## Dateien
 
