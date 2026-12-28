@@ -25,7 +25,7 @@ Danach `http://localhost:8000` öffnen.
 
 ## Lehrplan
 
-Die Themen in Informatik und Physik sind den Lernbereichen der sächsischen Lehrpläne für das Gymnasium zugeordnet (Informatik 2022, Physik in der Fassung von 2026). Die Stelle steht bei jedem Thema unter `lehrplan`. Projektmanagement hat dort keinen eigenen Lernbereich und ist als Zusatz gekennzeichnet. Die Mathe-Themen sind noch nicht abgeglichen.
+Alle Themen sind den Lernbereichen der sächsischen Lehrpläne für das Gymnasium zugeordnet (Informatik 2022, Physik in der Fassung von 2026, Mathematik in der Fassung von 2021). Die Stelle steht bei jedem Thema unter `lehrplan`. Projektmanagement hat dort keinen eigenen Lernbereich und ist als Zusatz gekennzeichnet.
 
 ## Fragen ergänzen
 
