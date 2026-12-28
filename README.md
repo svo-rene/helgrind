@@ -25,11 +25,11 @@ Danach `http://localhost:8000` öffnen.
 
 ## Lehrplan
 
-Alle Themen sind den Lernbereichen der sächsischen Lehrpläne für das Gymnasium zugeordnet (Informatik 2022, Physik in der Fassung von 2026, Mathematik in der Fassung von 2021). Die Stelle steht bei jedem Thema unter `lehrplan`. Projektmanagement hat dort keinen eigenen Lernbereich und ist als Zusatz gekennzeichnet.
+Alle Themen sind den Lernbereichen der sächsischen Lehrpläne für das Gymnasium zugeordnet (Informatik 2022, Physik in der Fassung von 2026, Mathematik in der Fassung von 2021). Die Stelle steht bei jedem Thema unter `lehrplan`. Geographie folgt dem Lehrplan der Oberschule (Klasse 10, Fassung 2004/2009/2019) und umfasst die Lernbereiche 1 und 2 ohne Wahlbereiche. Projektmanagement hat im Lehrplan keinen eigenen Lernbereich und ist als Zusatz gekennzeichnet.
 
 ## Fragen ergänzen
 
-Alles steht in `fragen.json`. Ein neues Thema kommt in die Liste `themen`, seine Fragen in `fragen`. `klassen` legt fest, bei welchen Klassen das Thema zur Auswahl steht, zum Beispiel `[9, 10]`. Neue Klassen erscheinen dadurch von selbst. `stufe` ist 1 (leicht, AFB I), 2 (mittel, AFB II) oder 3 (schwer). Mit `"vorwahl": false` steht ein Thema zur Auswahl, ist aber nicht angekreuzt. Jede `id` darf nur einmal vorkommen. Die `id` eines Themas besteht nur aus Kleinbuchstaben und Ziffern.
+Alles steht in `fragen.json`. Ein neues Thema kommt in die Liste `themen`, seine Fragen in `fragen`. `klassen` legt fest, bei welchen Klassen das Thema zur Auswahl steht, zum Beispiel `[9, 10]`. Neue Klassen erscheinen dadurch von selbst. `schulart` nennt die Schulart, ohne Angabe gilt `Gymnasium`. `stufe` ist 1 (leicht, AFB I), 2 (mittel, AFB II) oder 3 (schwer). Mit `"vorwahl": false` steht ein Thema zur Auswahl, ist aber nicht angekreuzt. Jede `id` darf nur einmal vorkommen. Die `id` eines Themas besteht nur aus Kleinbuchstaben und Ziffern.
 
 | typ | Felder |
 |---|---|
@@ -41,7 +41,7 @@ Alles steht in `fragen.json`. Ein neues Thema kommt in die Liste `themen`, seine
 Überall möglich: `code` für einen abgesetzten Block. Bei `auswahl` erklärt `irrtum` den Denkfehler hinter einer Falschantwort, zum Beispiel `{"1": "Du hast …"}`. Pflicht: `frage` und `erklaerung`.
 
 Aufgaben mit immer neuen Zahlen stehen als Vorlagen in `aufgaben.js`.
-Mit `#klasse9-sql-ki` am Ende der Adresse sind Fach, Klasse und Lernbereiche vorausgewählt, der Link führt direkt zur Wahl des ersten Skills. In einem Lauf kommen nur Fragen aus einem Fach vor.
+Mit `#klasse9-sql-ki` am Ende der Adresse sind Schulart, Klasse, Fach und Lernbereiche vorausgewählt, der Link führt direkt zur Wahl des ersten Skills. In einem Lauf kommen nur Fragen aus einem Fach vor.
 
 Die Hinweise im ersten Lauf stehen in `tafeln.js` unter `SCHULE`.
 
