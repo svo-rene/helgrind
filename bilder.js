@@ -1,0 +1,130 @@
+'use strict';
+// Zeichnet alle Figuren einmal vor und legt sie als kleine Leinwände ab. Licht kommt von links oben.
+
+const BILD = {};
+function leinwand(b, h){ const c = document.createElement('canvas'); c.width = b; c.height = h; return c; }
+
+// Form mit Grundfarbe, Schattenseite und heller Kante
+function form(c, pfad, grund, schatten, licht, vx = 7, vy = 6){
+  const p = typeof pfad === 'string' ? new Path2D(pfad) : pfad;
+  c.save(); c.fillStyle = schatten; c.fill(p); c.clip(p);
+  c.translate(-vx, -vy); c.fillStyle = grund; c.fill(p); c.translate(vx, vy);
+  if(licht){ c.translate(2.5, 2.5); c.strokeStyle = licht; c.lineWidth = 3; c.stroke(p); }
+  c.restore();
+  c.strokeStyle = '#0c1210'; c.lineWidth = 3; c.lineJoin = 'round'; c.stroke(p);
+}
+function kreisPfad(x, y, r, ry = r){ const p = new Path2D(); p.ellipse(x, y, r, ry, 0, 0, 7); return p; }
+function auge(c, x, y, r, f){ c.fillStyle = f; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
+
+// Alle Figuren passen in ein Feld von 100 x 100, Füße bei y = 92
+const MALER = {
+  schleim(c, f){
+    const h = f ? 6 : 0;
+    form(c, `M8 ${88} Q6 ${44+h} 34 ${36+h} Q52 ${22+h} 70 ${38+h} Q96 ${48+h} 92 88 Q50 100 8 88Z`, '#79b64a', '#4a8238', '#b7e07a');
+    auge(c, 38, 62+h, 8, '#f4f7e2'); auge(c, 63, 62+h, 8, '#f4f7e2'); auge(c, 40, 64+h, 4, '#142016'); auge(c, 61, 64+h, 4, '#142016');
+    c.fillStyle = '#e2f7b8'; c.beginPath(); c.ellipse(32, 47+h, 9, 5, -.5, 0, 7); c.fill();
+  },
+  maus(c, f){
+    const y = f ? 22 : 66;
+    form(c, `M50 50 Q26 ${y-14} 4 ${y} Q16 ${y+4} 17 ${y+14} Q29 ${y+6} 48 66Z`, '#7a4d74', '#52304f', '#a7739f');
+    form(c, `M50 50 Q74 ${y-14} 96 ${y} Q84 ${y+4} 83 ${y+14} Q71 ${y+6} 52 66Z`, '#6a4166', '#472946', null);
+    form(c, 'M34 38 L37 24 L46 34 L54 34 L63 24 L66 38 Q72 66 50 74 Q28 66 34 38Z', '#8c5a86', '#5d3959', '#bb86b3');
+    auge(c, 43, 47, 5, '#ffd84f'); auge(c, 58, 47, 5, '#ffd84f');
+    c.fillStyle = '#fff'; c.fillRect(45, 58, 3, 7); c.fillRect(53, 58, 3, 7);
+  },
+  skelett(c, f){
+    const s = f ? 5 : -5;
+    c.strokeStyle = '#0c1210'; c.lineCap = 'round';
+    for(const [w, k] of [[12,'#0c1210'],[7,'#cfd2bd']]){ c.lineWidth = w; c.strokeStyle = k; c.beginPath(); c.moveTo(42,74); c.lineTo(38+s,90); c.moveTo(58,74); c.lineTo(62-s,90); c.moveTo(34,56); c.lineTo(20,66+s); c.moveTo(66,56); c.lineTo(80,60-s); c.stroke(); }
+    form(c, 'M33 50 L67 50 L62 78 L38 78Z', '#77433a', '#4c2a26', '#a5665a');
+    c.strokeStyle = '#e6e8d6'; c.lineWidth = 3; for(const y of [57,64,71]){ c.beginPath(); c.moveTo(39,y); c.lineTo(61,y); c.stroke(); }
+    form(c, `M78 ${64-s} L74 ${60-s} L92 ${22-s} L98 ${18-s} L97 ${27-s}Z`, '#c9d6d4', '#7f9694', '#fff');
+    form(c, 'M27 28 Q28 6 50 6 Q72 6 73 28 Q73 40 64 43 L63 51 L37 51 L36 43 Q27 40 27 28Z', '#ecedde', '#b3b7a2', '#fff');
+    auge(c, 41, 30, 7, '#1a1512'); auge(c, 60, 30, 7, '#1a1512'); auge(c, 42, 30, 2.6, '#ff6a3d'); auge(c, 59, 30, 2.6, '#ff6a3d');
+    c.fillStyle = '#1a1512'; for(const x of [43,49,55]) c.fillRect(x, 43, 2.5, 7);
+  },
+  schuetze(c, f){
+    form(c, 'M50 8 Q74 18 72 46 Q86 72 82 92 L18 92 Q14 72 28 46 Q26 18 50 8Z', '#3f6f84', '#274856', '#76acc0');
+    form(c, 'M50 18 Q66 24 64 44 Q50 54 36 44 Q34 24 50 18Z', '#0d1518', '#0d1518', null);
+    auge(c, 44, 36, 4, '#9af0ff'); auge(c, 57, 36, 4, '#9af0ff');
+    const r = f ? 11 : 9; auge(c, 78, 58, r+5, '#9af0ff55'); auge(c, 78, 58, r, '#9af0ff'); auge(c, 75, 55, r/2.4, '#fff');
+  },
+  brocken(c, f){
+    const s = f ? 3 : 0;
+    form(c, `M4 ${50+s} L20 ${40+s} L28 ${64+s} L18 ${84-s} L4 ${76+s}Z`, '#7f8a80', '#566057', '#b1bbb0');
+    form(c, `M96 ${50-s} L80 ${40-s} L72 ${64-s} L82 ${84-s} L96 ${76-s}Z`, '#717c73', '#4b554d', null);
+    form(c, 'M24 30 L40 12 L64 14 L80 32 L82 66 L70 92 L30 92 L18 66Z', '#8d998e', '#5e6960', '#c0cabf');
+    c.strokeStyle = '#414b43'; c.lineWidth = 3; c.beginPath(); c.moveTo(60,58); c.lineTo(68,68); c.lineTo(62,78); c.moveTo(34,70); c.lineTo(42,78); c.stroke();
+    c.fillStyle = '#ffb640'; c.fillRect(33, 38, 12, 7); c.fillRect(55, 38, 12, 7); c.fillStyle = '#6fa04e'; c.beginPath(); c.ellipse(44, 15, 14, 6, .1, 0, 7); c.fill();
+  },
+  zuender(c, f){
+    form(c, kreisPfad(50, 60, 31), '#a83b2b', '#6b2019', '#ec7a5c');
+    form(c, 'M42 34 L44 22 L56 22 L58 34Z', '#4a4a48', '#2c2c2b', '#888');
+    c.strokeStyle = '#d9c79b'; c.lineWidth = 4; c.beginPath(); c.moveTo(50,22); c.quadraticCurveTo(54,8,68,10); c.stroke();
+    auge(c, 70, 10, f ? 9 : 6, '#ffb640'); auge(c, 70, 10, 3, '#fff6d0');
+    auge(c, 39, 56, 7, '#fff1c9'); auge(c, 61, 56, 7, '#fff1c9'); auge(c, 41, 58, 3.4, '#1a0b08'); auge(c, 59, 58, 3.4, '#1a0b08');
+    c.strokeStyle = '#1a0b08'; c.lineWidth = 4; c.beginPath(); c.moveTo(38,75); c.lineTo(45,70); c.lineTo(52,76); c.lineTo(61,70); c.stroke();
+  },
+  boss1(c, f){ // Knochenkönig
+    form(c, 'M22 44 L78 44 Q94 70 90 94 L10 94 Q6 70 22 44Z', '#6d2f4a', '#431a2e', '#a35d7c');
+    form(c, 'M36 46 L64 46 L60 94 L40 94Z', '#d9dcc8', '#a5a992', null);
+    c.strokeStyle = '#5a5d4c'; c.lineWidth = 3; for(const y of [56,65,74,83]){ c.beginPath(); c.moveTo(41,y); c.lineTo(59,y); c.stroke(); }
+    form(c, 'M27 30 Q27 13 50 13 Q73 13 73 30 Q73 42 64 45 L62 54 L38 54 L36 45 Q27 42 27 30Z', '#f0f1e2', '#b8bca6', '#fff');
+    form(c, 'M26 17 L24 -1 L36 8 L50 -5 L64 8 L76 -1 L74 17Z', '#f4c752', '#b9812a', '#ffeaa0');
+    auge(c, 40, 32, 7.5, '#1a1512'); auge(c, 61, 32, 7.5, '#1a1512'); auge(c, 41, 32, 3.4, f?'#ff6a3d':'#ffb640'); auge(c, 60, 32, 3.4, f?'#ff6a3d':'#ffb640');
+    c.fillStyle = '#1a1512'; for(const x of [42,48,54]) c.fillRect(x, 46, 2.5, 7);
+    form(c, 'M84 92 L80 90 L86 30 L92 18 L96 31Z', '#c9d6d4', '#7f9694', '#fff'); form(c, 'M76 72 L98 74 L97 80 L75 78Z', '#f4c752', '#b9812a', null);
+  },
+  boss2(c, f){ // Gletscherherz
+    form(c, 'M50 -2 L66 24 L60 44 L40 44 L34 24Z', '#c8f3fb', '#6fb9cc', '#fff');
+    form(c, 'M6 30 L26 34 L36 60 L18 72Z', '#9fdcea', '#4f98ad', '#e9fdff'); form(c, 'M94 30 L74 34 L64 60 L82 72Z', '#82c8d9', '#3f8398', null);
+    form(c, 'M24 40 L50 26 L76 40 L82 70 L64 94 L36 94 L18 70Z', '#8ed2e2', '#468ea3', '#e3fbff');
+    form(c, 'M50 46 L64 60 L50 82 L36 60Z', f?'#ff5d7c':'#e0385e', '#8d1c3b', '#ffc0cd');
+    c.fillStyle = '#0d2a33'; c.beginPath(); c.moveTo(34,36); c.lineTo(46,42); c.lineTo(36,45); c.moveTo(66,36); c.lineTo(54,42); c.lineTo(64,45); c.fill();
+  },
+  boss3(c, f){ // Aschefürst
+    form(c, 'M18 40 Q8 20 16 2 Q24 18 38 20 L62 20 Q76 18 84 2 Q92 20 82 40Z', '#4a3a36', '#2a201e', '#8a716a');
+    form(c, 'M22 36 Q50 22 78 36 L90 94 L10 94Z', '#3a2b29', '#211716', '#77564f');
+    form(c, 'M34 50 L50 42 L66 50 L70 94 L30 94Z', '#ff7a35', '#c23a16', '#ffd07a');
+    c.strokeStyle = '#3a1510'; c.lineWidth = 4; c.beginPath(); c.moveTo(50,46); c.lineTo(46,62); c.lineTo(55,74); c.lineTo(48,92); c.stroke();
+    form(c, 'M32 20 Q50 8 68 20 L66 42 L50 50 L34 42Z', '#524039', '#2f2421', '#94776d');
+    c.fillStyle = f?'#fff0a0':'#ffc24a'; c.beginPath(); c.moveTo(36,28); c.lineTo(48,34); c.lineTo(38,37); c.moveTo(64,28); c.lineTo(52,34); c.lineTo(62,37); c.fill();
+  }
+};
+for(const n in MALER) BILD[n] = [0,1].map(f => {
+  const c = leinwand(220, 220), g = c.getContext('2d'); g.scale(2, 2); g.translate(5, 9); MALER[n](g, f);
+  const w = leinwand(220, 220), h = w.getContext('2d'); h.drawImage(c, 0, 0); h.globalCompositeOperation = 'source-atop'; h.fillStyle = '#fff'; h.fillRect(0, 0, 220, 220);
+  return { n:c, w };
+});
+
+// Held: wird live gezeichnet, damit Schal und Umhang mitschwingen
+function maleHeld(c, x, y, zeit, laeuft, dir, schal){
+  const h = laeuft ? Math.abs(Math.sin(zeit*11))*4 : Math.sin(zeit*2.5)*1.2, s = laeuft ? Math.sin(zeit*11)*5 : 0;
+  c.fillStyle = '#0007'; c.beginPath(); c.ellipse(x+5, y+3, 21, 9, 0, 0, 7); c.fill();
+  c.save(); c.translate(x, y-h); c.scale(dir < 0 ? -.62 : .62, .62);
+  c.fillStyle = '#1c1512'; c.beginPath(); c.ellipse(-10+s, h*1.6, 9, 6, 0, 0, 7); c.ellipse(11-s, h*1.6, 9, 6, 0, 0, 7); c.fill();
+  form(c, `M0 -78 Q26 -66 24 -40 Q38 -14 ${30-s} 0 Q0 8 ${-32-s} 0 Q-36 -18 -24 -40 Q-26 -66 0 -78Z`, '#2f7f74', '#1a4f4a', '#7fd0c0');
+  form(c, 'M3 -68 Q20 -62 19 -46 Q4 -36 -9 -46 Q-10 -62 3 -68Z', '#0e1716', '#0e1716', null);
+  auge(c, 1, -53, 3.6, '#fff3c4'); auge(c, 12, -53, 3.6, '#fff3c4');
+  form(c, `M-20 -40 Q2 -28 22 -39 L20 -29 Q0 -20 -21 -31Z`, '#ff6a3d', '#b8401c', '#ffb394', 3, 4);
+  const w = Math.sin(zeit*9)*6; form(c, `M-18 -38 Q-38 ${-42+w} ${-50-(laeuft?12:0)} ${-30+w} L${-44-(laeuft?12:0)} ${-21+w} Q-32 ${-30+w} -18 -29Z`, '#ff6a3d', '#b8401c', null, 3, 4);
+  c.restore();
+}
+
+// Kleine Zeichen für Karte und Leisten
+const ZEICHEN = {
+  wirbel:'<path d="M24 6a18 18 0 0 1 17 13l-9-2A12 12 0 0 0 20 12zM42 27a18 18 0 0 1-20 15l6-7a12 12 0 0 0 9-10zM9 36A18 18 0 0 1 11 11l3 9a12 12 0 0 0 3 13z" fill="#edf0df"/><circle cx="24" cy="24" r="4" fill="#7fd0c0"/>',
+  feuer:'<path d="M25 3c3 9 14 13 14 26a15 15 0 0 1-30 0c0-7 4-10 6-16 3 2 4 5 4 8 4-4 7-10 6-18z" fill="#ff6a3d"/><path d="M24 23c2 5 7 7 7 13a7 7 0 0 1-14 0c0-5 5-7 7-13z" fill="#ffd97a"/>',
+  frost:'<g stroke="#8fdcf0" stroke-width="4" stroke-linecap="round" fill="none"><path d="M24 5v38M7.500 14.500l33 19M40.500 14.500l-33 19"/><path d="M18 8l6 6 6-6M18 40l6-6 6 6"/></g>',
+  blitz:'<path d="M29 2L9 27h12l-4 19 22-27H26z" fill="#ffe97a"/>',
+  gift:'<path d="M6 32c0-9 9-7 12-13s5-13 11-9 0 10 6 13 9 5 7 12-10 8-19 8S6 41 6 32z" fill="#a8d84a"/><circle cx="19" cy="31" r="4" fill="#4d6b1c"/><circle cx="31" cy="34" r="3" fill="#4d6b1c"/><circle cx="28" cy="20" r="2.500" fill="#4d6b1c"/>',
+  kampf:'<path d="M8 6l20 22-4 4L6 12zM40 6L20 28l4 4 18-20z" fill="#dfe6dc"/><path d="M8 34l6-6 6 6-8 8zM40 34l-6-6-6 6 8 8z" fill="#ff6a3d"/>',
+  frage:'<path d="M4 9c8-3 14-2 20 2 6-4 12-5 20-2v29c-8-3-14-2-20 2-6-4-12-5-20-2z" fill="#f1eddb"/><path d="M24 11v29" stroke="#7a5b3c" stroke-width="3"/><path d="M9 17h10M9 24h10M29 17h10M29 24h10" stroke="#7a5b3c" stroke-width="2.500"/>',
+  boss:'<path d="M7 16L4 3l10 7L24 1l10 9 10-7-3 13z" fill="#f4c752"/><path d="M9 28c0-8 6-11 15-11s15 3 15 11c0 6-3 8-6 9l-1 8H16l-1-8c-3-1-6-3-6-9z" fill="#edf0df"/><circle cx="18" cy="29" r="4" fill="#d8402f"/><circle cx="30" cy="29" r="4" fill="#d8402f"/>',
+  truhe:'<path d="M5 22C5 10 12 8 24 8s19 2 19 14z" fill="#a5683a"/><path d="M5 24h38v17H5z" fill="#83502b"/><path d="M20 20h8v10h-8z" fill="#f4c752"/>',
+  schatz:'<path d="M12 8h24l9 12-21 24L3 20z" fill="#ff8d5c"/><path d="M12 8l5 12 7 24 7-24 5-12M3 20h42" stroke="#7d2c12" stroke-width="2.500" fill="none"/>'
+};
+const zeichen = n => `<svg viewBox="0 0 48 48" aria-hidden="true">${ZEICHEN[n]}</svg>`;
+
+const ICON = {};
+for(const n in ZEICHEN){ ICON[n] = new Image(); ICON[n].src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 48 48">${ZEICHEN[n]}</svg>`); }

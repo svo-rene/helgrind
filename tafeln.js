@@ -1,0 +1,182 @@
+'use strict';
+// Anzeige über dem Spielfeld: Startbild, Bücher mit Fragen, Heldentafel, Karte
+const $ = i => document.getElementById(i), huelle = $('huelle'), tafel = $('tafel');
+const esc = s => String(s).replace(/[&<>"']/g, z => '&#' + z.charCodeAt(0) + ';');
+const kn = (a, v, t, k='', mehr='') => `<button type="button" data-a="${a}" data-v="${esc(v)}" class="${k}" ${mehr}>${t}</button>`;
+let art = '', reiter = 'karte', B = null, lern = speicher.hol('tw-lern', {});
+
+function zeige(html, k){ art = k; pause = k !== 'start'; tasten.clear(); zeiger.an = false; tafel.className = k; huelle.className = k; tafel.innerHTML = html; huelle.hidden = false; huelle.scrollTop = 0; if(k !== 'start') tafel.focus({ preventScroll:true }); }
+function zu(){ art = ''; huelle.hidden = true; pause = false; hud(true); sichere(); }
+let sagT = 0; function sag(t, d=3){ if(modus !== 'spiel') return; $('hinweis').textContent = t; sagT = d; }
+
+/* ---------- Leisten ---------- */
+let hudT = 0;
+function hud(alles){
+  if(modus !== 'spiel') return; $('hud').hidden = false;
+  $('hpB').style.transform = `scaleX(${klemm(P.hp/S.leben, 0, 1)})`; $('hpT').textContent = `${Math.ceil(P.hp)} / ${S.leben}`;
+  $('xpB').style.transform = `scaleX(${L.xp/xpBedarf(L.level)})`; $('xpT').textContent = `Level ${L.level}`; $('gold').textContent = L.gold;
+  $('boss').hidden = !R.boss; if(R.boss){ $('bossN').textContent = EBENEN[R.boss.bossNr].boss; $('bossB').style.transform = `scaleX(${Math.max(0, R.boss.hp/R.boss.max)})`; }
+  const n = L.punkte + (kannKaufen() ? 1 : 0); $('punkt').hidden = !n; $('punkt').textContent = n;
+  if(R.aktiv && !R.boss) $('ort').textContent = `Noch ${R.rest + R.gegner.length + R.marken.length} Monster`; else $('ort').textContent = R.boss ? '' : R.d.typ === 'kampf' ? `Ebene ${L.ebene}: ${thema().name}` : TYPNAME[R.d.typ];
+  if(alles){ kleineKarte(); $('skills').innerHTML = Object.entries(L.skills).map(([k, s]) => `<div title="${SKILLS[k].name}" style="opacity:${s.an?1:.35}">${zeichen(k)}<b>${s.stufe}</b></div>`).join(''); }
+}
+function kannKaufen(){ const n = Object.keys(L.skills).length; return n < 5 && L.gold >= PREIS_NEU[n] || Object.entries(L.skills).some(([k, s]) => s.stufe < MAX_STUFE && L.gold >= preisStufe(s.stufe) || Object.entries(SKILLS[k].extras).some(([x, e]) => !s.extras.includes(x) && L.gold >= e.preis)); }
+
+/* ---------- Start ---------- */
+let wahl = { themen:[], skill:'wirbel' };
+function zeigeStart(){
+  modus = 'start'; $('hud').hidden = true; const alt = speicher.hol('tw-lauf', null);
+  zeige(`<h1>Tiefenwissen</h1><p>Du läufst, deine Skills kämpfen von allein. Monster geben XP für Talente. Bücher mit Fragen geben Items und Gold für deine Skills.</p>
+  ${alt?.v === 1 ? `<div class="reihe">${kn('weiter','','Weiterspielen','haupt')}<span class="klein">Ebene ${+alt.ebene}, Level ${+alt.level}</span></div>` : ''}
+  <h3>Themen der Fragen</h3><div class="wahl">${FRAGEN.themen.map(t => kn('thema', t.id, esc(t.name), '', `aria-pressed="${wahl.themen.includes(t.id)}"`)).join('')}</div>
+  <h3>Dein erster Skill</h3><div class="skillwahl">${['wirbel','feuer','frost'].map(k => kn('skill', k, zeichen(k)+SKILLS[k].name, '', `aria-pressed="${wahl.skill === k}"`)).join('')}</div>
+  <p class="klein" style="margin-top:8px">${SKILLS[wahl.skill].text}</p>
+  <div class="reihe">${kn('neu','', alt ? 'Neuen Lauf beginnen' : 'In den Dungeon', alt ? '' : 'haupt')}<span class="klein">Laufen: WASD, Pfeile, Maus gedrückt halten oder Finger ziehen</span></div>`, 'start');
+}
+function vorfuehrung(){ // Hintergrund des Startbilds: das Spiel spielt sich selbst
+  L = { v:1, ebene:1, karte:baueEbene(1), ort:0, bib:0, gold:0, xp:0, level:20, punkte:0, talente:{}, skills:{ feuer:{stufe:3,extras:['innen'],an:true}, wirbel:{stufe:3,extras:['blut'],an:true}, frost:{stufe:3,extras:[],an:true}, blitz:{stufe:2,extras:[],an:true} }, items:{ helm:{ werte:[['leben',900],['regen',40]] } }, serie:0, best:0, themen:[] };
+  S = null; berechne(); P.hp = S.leben; const r = L.karte.find(r => r.typ === 'kampf'); r.tiefe = 4; r.frei = false; betrete(r.id);
+}
+
+/* ---------- Bücher und Fragen ---------- */
+function waehleFragen(themen, stufe, n){
+  const wert = f => { const l = lern[f.id]; return !l ? 1+Math.random() : l.offen ? Math.random() : 3 + l.z/1e13 + Math.random()*.0001; };
+  const s = a => a.map(f => [wert(f), f]).sort((a, b) => a[0]-b[0]).map(a => a[1]);
+  const alle = FRAGEN.fragen.filter(f => themen.includes(f.thema)); return [...s(alle.filter(f => f.stufe === stufe)), ...s(alle.filter(f => f.stufe !== stufe))].slice(0, n);
+}
+const tName = id => FRAGEN.themen.find(t => t.id === id)?.name || id;
+function oeffneBuch(){
+  const t = mische(L.themen);
+  if(R.d.typ === 'schatz') return zeige(`<h2>Schatzkammer</h2><p style="margin-top:8px">Fünf schwere Fragen. Ab vier richtigen Antworten bekommst du sicher ein legendäres Item. Schaffst du es nicht, füllt sich das Buch nach dem nächsten Kampf wieder.</p><div class="reihe">${kn('lies','schatz','Buch aufschlagen','haupt')}${kn('zu','','Später')}</div>`, 'buch');
+  zeige(`<h2>Welches Buch schlägst du auf?</h2><p style="margin-top:6px">Drei Fragen, ohne Zeitdruck. Schwerere Bücher geben mehr Gold und bessere Items.</p><div class="buecher">${[1,2,3].map((s, i) => kn('lies', t[i%t.length]+'|'+s, `<b>${esc(tName(t[i%t.length]))}</b><span>${STUFENNAME[s]}<br>bis ${3*goldFuer(s)} Gold<br>Legendär: ${[0,5,12,20][s]} %</span>`, '', `style="--f:${['','#2f6f4f','#2f5f86','#8a2f3a'][s]}"`)).join('')}</div><div class="reihe">${kn('zu','','Später')}</div>`, 'buch');
+}
+const goldFuer = s => Math.round(SCHWER.gold*[0,1,1.5,2.1][s]*(1+.2*L.best)*(1+.1*tal('nase')));
+function starteBuch(v){
+  const schatz = v === 'schatz', [t, s] = v.split('|'), stufe = schatz ? 3 : +s;
+  B = { schatz, stufe, fragen:waehleFragen(schatz ? L.themen : [t], stufe, schatz ? 5 : 3), i:0, erg:[], gold:0, joker:tal('joker'), zweit:tal('meister') > 0 }; if(schatz) R.d.versucht = true; bereiteFrage(); maleFrage();
+}
+function bereiteFrage(){ const f = B.fragen[B.i]; Object.assign(B, { an:new Set(), weg:new Set(), ord:mische((f.antworten || f.teile || []).map((_, i) => i)), folge:[], text:'', fertig:null, tipp:'' }); }
+function maleFrage(){
+  const f = B.fragen[B.i], z = B.fertig, viele = f.richtig?.length > 1; let e = '';
+  if(f.typ === 'auswahl') e = `<div class="antw">${B.ord.map((o, n) => kn('antw', o, `<b>${n+1}</b>${esc(f.antworten[o])}`, z ? f.richtig.includes(o) ? 'gut' : B.an.has(o) ? 'schlecht' : '' : B.weg.has(o) ? 'weg' : B.an.has(o) ? 'an' : '', z || B.weg.has(o) ? 'disabled' : `aria-pressed="${B.an.has(o)}"`)).join('')}</div>`;
+  if(f.typ === 'reihenfolge') e = `<div class="antw">${(z ? f.teile.map((_, i) => i) : B.ord).map(o => { const p = B.folge.indexOf(o); return kn('ordne', o, `<b>${z ? o+1 : p < 0 ? '·' : p+1}</b>${esc(f.teile[o])}`, z ? p === o ? 'gut' : 'schlecht' : p < 0 ? '' : 'an', z ? 'disabled' : ''); }).join('')}</div>`;
+  if(f.typ === 'luecke' || f.typ === 'zahl') e = `<label class="klein" for="eingabe">Deine Antwort${f.einheit ? ` in ${esc(f.einheit)}` : ''}</label><br><input id="eingabe" autocomplete="off" autocapitalize="off" spellcheck="false" ${f.typ === 'zahl' ? 'inputmode="decimal"' : ''} value="${esc(B.text)}" ${z ? 'disabled' : ''}>`;
+  const hinweis = { auswahl:viele ? 'Mehrere Antworten sind richtig.' : '', reihenfolge:'Tippe die Teile in der richtigen Reihenfolge an.' }[f.typ] || '';
+  zeige(`<div class="kopf"><h3>${esc(tName(f.thema))}, ${STUFENNAME[f.stufe]}</h3><div class="punkte" role="img" aria-label="Frage ${B.i+1} von ${B.fragen.length}">${B.fragen.map((_, i) => `<i class="${B.erg[i] === undefined ? '' : B.erg[i] ? 'r' : 'f'}"></i>`).join('')}</div></div>
+  <p class="frage">${esc(f.frage)}</p>${f.code ? `<pre>${esc(f.code)}</pre>` : ''}${hinweis && !z ? `<p class="klein" style="margin-bottom:8px">${hinweis}</p>` : ''}${e}
+  ${B.tipp && !z ? `<p class="klein" style="margin-top:10px">${esc(B.tipp)}</p>` : ''}
+  ${z ? `<div class="urteil ${z.ok ? '' : 'nein'}" role="status"><b>${z.ok ? `Richtig, +${z.gold} Gold.` : 'Leider falsch.'}</b> ${z.ok || !z.lsg ? '' : `Richtig ist: ${esc(z.lsg)}. `}${esc(f.erklaerung)}</div>` : ''}
+  <div class="reihe">${z ? kn('naechste','', B.i+1 < B.fragen.length ? 'Nächste Frage' : 'Zur Belohnung', 'haupt') : kn('pruefe','','Antworten','haupt') + (B.joker > 0 ? kn('joker','',`Joker (${B.joker})`) : '')}</div>`, 'buch');
+  if(z) tafel.querySelector('.haupt').focus({ preventScroll:false }); else { const i = $('eingabe'); if(i && matchMedia('(hover:hover)').matches) i.focus(); }
+}
+const glatt = s => s.trim().toLowerCase().replace(/\s+/g, ' ').replace(/[;.]$/, '');
+function pruefe(){
+  const f = B.fragen[B.i]; let ok, lsg = ''; if($('eingabe')) B.text = $('eingabe').value;
+  if(f.typ === 'auswahl'){ if(!B.an.size) return; ok = B.an.size === f.richtig.length && f.richtig.every(r => B.an.has(r)); }
+  if(f.typ === 'reihenfolge'){ if(B.folge.length < f.teile.length) return; ok = B.folge.every((o, i) => o === i); }
+  if(f.typ === 'luecke'){ if(!B.text.trim()) return; ok = f.loesungen.some(l => glatt(l) === glatt(B.text)); lsg = f.loesungen[0]; }
+  if(f.typ === 'zahl'){ const n = parseFloat(B.text.replace(/[\s€%]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')); if(isNaN(n)) return; ok = Math.abs(n-f.loesung) <= (f.toleranz || 1e-9); lsg = `${String(f.loesung).replace('.', ',')} ${f.einheit || ''}`.trim(); }
+  if(!ok && B.zweit){ B.zweit = false; B.tipp = 'Das stimmt noch nicht. Als Meisterschüler hast du einen zweiten Versuch.'; B.an.clear(); B.folge = []; klang.falsch(); return maleFrage(); }
+  const l = lern[f.id] ||= { r:0, f:0, z:0 }, wieder = l.offen; ok ? l.r++ : l.f++; l.offen = !ok; l.z = Date.now(); speicher.setz('tw-lern', lern);
+  const gold = ok ? Math.round(goldFuer(B.stufe)*(wieder ? 1.5 : 1)) : 0; B.gold += gold; L.gold += gold; ok ? (L.richtig++, L.serie++, klang.gut()) : (L.falsch++, L.serie = 0, klang.falsch());
+  B.erg[B.i] = ok; B.fertig = { ok, gold, lsg }; berechne(); maleFrage();
+}
+function joker(){
+  const f = B.fragen[B.i]; B.joker--; if($('eingabe')) B.text = $('eingabe').value;
+  if(f.typ === 'auswahl') mische(B.ord.filter(o => !f.richtig.includes(o) && !B.weg.has(o))).slice(0, 2).forEach(o => { B.weg.add(o); B.an.delete(o); });
+  if(f.typ === 'reihenfolge') B.tipp = `Es beginnt mit: ${f.teile[0]}, dann ${f.teile[1]}`;
+  if(f.typ === 'luecke') B.tipp = `${f.loesungen[0].length} Buchstaben, beginnt mit ${f.loesungen[0].slice(0, 2)}`;
+  if(f.typ === 'zahl') B.tipp = `Die Zahl liegt zwischen ${Math.floor(f.loesung*.75)} und ${Math.ceil(f.loesung*1.25)+1}`;
+  maleFrage();
+}
+function belohnung(){
+  const n = B.erg.filter(Boolean).length, leg = B.schatz && n >= 4; R.d.buch = false; if(leg) R.d.leer = true;
+  B.items = wuerfleItems(n, B.fragen.length, B.stufe, leg); B.ersatz = Math.round(goldFuer(1)*.8);
+  zeige(`<h2>${n === B.fragen.length ? 'Alles richtig!' : `${n} von ${B.fragen.length} richtig`}</h2><p style="margin:6px 0 18px">${B.gold ? `Du hast <span class="g">${B.gold}</span> Gold verdient. ` : ''}${B.items.length > 1 ? 'Wähle ein Item, das du anlegst.' : n ? 'Dieses Item gehört dir.' : 'Ein einfaches Item gibt es trotzdem. Die Fragen kommen wieder, und dann bringen sie mehr Gold.'}</p>
+  <div class="items">${B.items.map((i, k) => itemKarte(i, 'nimm', k)).join('')}</div><div class="reihe">${kn('nimm','x',`Nichts anlegen, dafür ${B.ersatz} Gold`)}</div>`, 'held');
+}
+const werteListe = i => `<ul>${i.werte.map(([k, v]) => `<li>${EIGEN[k].t(v)}</li>`).join('')}</ul>${i.leg ? `<span class="kraft">${LEGENDEN[i.leg].text}</span>${LEGENDEN[i.leg].skill && !L.skills[LEGENDEN[i.leg].skill] ? `<span class="klein">Braucht ${SKILLS[LEGENDEN[i.leg].skill].name}</span>` : ''}` : ''}`;
+function itemKarte(i, a, v){
+  const alt = L.items[i.slot], t = `<span class="klein">${RANG[i.rang].name}, ${SLOTNAME[i.slot]}</span><b>${i.name}</b>${werteListe(i)}`;
+  return a ? `<button type="button" class="item" data-a="${a}" data-v="${v}" style="--f:${RANG[i.rang].f}">${t}<span class="vgl">${alt ? `Ersetzt ${alt.name}: ${alt.werte.map(([k, v]) => EIGEN[k].t(v)).join(', ')}${alt.leg ? '. '+LEGENDEN[alt.leg].text : ''}` : `Der Platz ${SLOTNAME[i.slot]} ist noch frei`}</span></button>` : `<div class="item" style="--f:${RANG[i.rang].f}">${t}</div>`;
+}
+
+/* ---------- Heldentafel ---------- */
+function zeigeHeld(r){
+  reiter = r || (L.punkte ? 'talente' : kannKaufen() ? 'skills' : 'karte'); const T4 = { karte:'Karte', skills:'Skills', talente:`Talente${L.punkte ? ` (${L.punkte})` : ''}`, items:'Ausrüstung', pause:'Pause' };
+  const oben = huelle.scrollTop, gleich = art === 'held';
+  zeige(`<div class="kopf"><div class="reiter" role="tablist">${Object.entries(T4).map(([k, t]) => kn('reiter', k, t, '', `role="tab" aria-selected="${k === reiter}"`)).join('')}</div><b class="g" style="color:var(--gold);font-size:20px">${L.gold}</b>${kn('zu','','Weiter','haupt')}</div>${SEITE[reiter]()}`, 'held'); if(gleich) huelle.scrollTop = oben;
+}
+const SEITE = {
+  karte(){
+    const xs = L.karte.map(r => r.x), ys = L.karte.map(r => r.y), x0 = Math.min(...xs), y0 = Math.min(...ys), nx = Math.max(...xs)-x0+1, frei = !R.aktiv && !R.gegner.length;
+    return `<p style="margin-bottom:16px">Ebene ${L.ebene}: ${EBENEN[(L.ebene-1)%3].name}. ${frei ? 'Tippe auf einen besuchten Raum, um dorthin zu reisen.' : 'Reisen geht erst, wenn der Raum geräumt ist.'} In geräumten Räumen ruft der Gong neue Monster.</p><div class="karte" style="grid-template-columns:repeat(${nx},minmax(0,1fr))">${L.karte.filter(bekannt).map(r => {
+      const g = d => r.links[d] !== undefined && (r.besucht || L.karte[r.links[d]].besucht) ? `<u class="${d}"></u>` : '';
+      return kn('reise', r.id, `${zeichen(r.typ)}${TYPNAME[r.typ]}${r.typ === 'frage' && r.besucht && !r.buch ? ' (leer)' : ''}${g('o')}${g('s')}`, r.id === L.ort ? 'hier' : '', `style="grid-area:${r.y-y0+1}/${r.x-x0+1}" aria-label="${TYPNAME[r.typ]}${r.id === L.ort ? ', du bist hier' : ''}" ${r.besucht && frei && r.id !== L.ort ? '' : 'disabled'}`); }).join('')}</div>`;
+  },
+  skills(){
+    const n = Object.keys(L.skills).length;
+    return Object.entries(SKILLS).map(([k, d]) => { const s = L.skills[k]; if(!s) return `<div class="zeile">${zeichen(k)}<div><h3>${d.name}</h3><p>${d.text}</p></div><div class="kauf">${kn('lerne', k, `Lernen <span class="g">${PREIS_NEU[n]}</span>`, L.gold >= PREIS_NEU[n] ? 'kann' : '', L.gold >= PREIS_NEU[n] ? '' : 'disabled')}</div></div>`;
+      const p = preisStufe(s.stufe), voll = s.stufe >= MAX_STUFE;
+      return `<div class="zeile">${zeichen(k)}<div><h3>${d.name}, Stufe ${s.stufe}</h3><p>${d.text}</p><p class="klein">Schaden ${Math.round(skSchaden(k))}, Reichweite ${Math.round(skRadius(k))}</p></div><div class="kauf wahl">${kn('schalte', k, s.an ? 'An' : 'Aus', '', `aria-pressed="${s.an}"`)}${voll ? '' : kn('steigere', k, `+25 % Schaden <span class="g">${p}</span>`, L.gold >= p ? 'kann' : '', L.gold >= p ? '' : 'disabled')}</div>
+      <div class="extras">${Object.entries(d.extras).map(([x, e]) => { const hab = s.extras.includes(x); return kn('extra', k+'|'+x, `<b>${e.name}</b>${hab ? '' : ` <span class="g">${e.preis}</span>`}<small>${e.text}</small>`, hab ? 'hab' : L.gold >= e.preis ? 'kann' : '', hab || L.gold < e.preis ? 'disabled' : ''); }).join('')}</div></div>`; }).join('');
+  },
+  talente(){
+    return `<div class="baum">${TALENTE.map(a => { const im = a.knoten.reduce((s, k) => s+tal(k[0]), 0); return `<section><h3>${a.name}</h3>${a.knoten.map(([id, n, t, m], i) => { const r = tal(id), auf = im >= SCHWELLE[i], geht = auf && r < m && L.punkte > 0; return kn('talent', id, `<b>${n}</b> ${r}/${m}<small>${auf ? t : `${t}. Ab ${SCHWELLE[i]} Punkten in ${a.name}`}</small>`, 'knoten '+(r === m ? 'hab' : geht ? 'kann' : auf ? 'offen' : ''), geht ? '' : 'disabled'); }).join('')}</section>`; }).join('')}</div><div class="reihe">${kn('vergiss','','Alle Talente zurücksetzen (50 Gold)','',L.gold < 50 || !Object.keys(L.talente).length ? 'disabled' : '')}<span class="klein">${L.punkte ? `${L.punkte} Punkte frei` : 'Jedes Level bringt einen Punkt.'}</span></div>`;
+  },
+  items(){ return `<div class="items">${Object.keys(SLOTS).map(s => L.items[s] ? itemKarte(L.items[s]) : `<div class="item"><span class="klein">${SLOTNAME[s]}</span><span>Noch leer. Items gibt es in Bibliotheken.</span></div>`).join('')}</div>`; },
+  pause(){ return `${bilanz()}<div class="reihe">${kn('ton','', stumm ? 'Ton einschalten' : 'Ton ausschalten')}${kn('ende','','Zum Startbild')}</div><p class="klein" style="margin-top:14px">Tasten: WASD oder Pfeile laufen, E öffnet diese Tafel, M die Karte, Esc schließt. Der Lauf wird in diesem Browser gespeichert.</p>`; }
+};
+function bilanz(){ const m = Math.floor(L.zeit/60); return `<div class="zahlen">${[[L.siege,'Monster besiegt'],[L.richtig,'Fragen richtig'],[L.falsch,'Fragen falsch'],[L.tode,'Mal aufgewacht'],[m,'Minuten im Kampf']].map(([z, t]) => `<div><b>${z}</b>${t}</div>`).join('')}</div>`; }
+function zeigeSieg(){ zeige(`<h1>Bezwungen!</h1><p>Der Aschefürst ist gefallen. Du hast alle drei Ebenen geschafft.</p>${bilanz()}<div class="reihe">${kn('tiefer','','Noch tiefer hinab','haupt')}${kn('ende','','Zum Startbild')}</div>`, 'held'); }
+
+/* ---------- Knöpfe ---------- */
+const tu = {
+  thema(v){ const t = wahl.themen; t.includes(v) ? t.length > 1 && t.splice(t.indexOf(v), 1) : t.push(v); speicher.setz('tw-themen', t); try{ history.replaceState(null, '', '#'+t.join('-')); }catch{} zeigeStart(); },
+  skill(v){ wahl.skill = v; zeigeStart(); },
+  neu(){ tonAn(); neuerLauf([...wahl.themen], wahl.skill); zu(); sag('Lauf zum Buch und hol dir dein erstes Item', 5); },
+  weiter(){ tonAn(); setzeFort(speicher.hol('tw-lauf', null)); },
+  lies:starteBuch, pruefe, joker, zu,
+  antw(v){ v = +v; const viele = B.fragen[B.i].richtig.length > 1; if(!viele) B.an.clear(); B.an.has(v) ? B.an.delete(v) : B.an.add(v); maleFrage(); },
+  ordne(v){ v = +v; const p = B.folge.indexOf(v); p < 0 ? B.folge.push(v) : B.folge.splice(p); maleFrage(); },
+  naechste(){ B.i++; if(B.i < B.fragen.length){ bereiteFrage(); maleFrage(); } else belohnung(); },
+  nimm(v){ if(v === 'x') L.gold += B.ersatz; else { const i = B.items[+v]; L.items[i.slot] = i; berechne(); sag(`${i.name} angelegt`, 2.5); klang.stufe(); } B = null; zu(); },
+  reiter:zeigeHeld,
+  reise(v){ betrete(+v); zu(); },
+  lerne(v){ const p = PREIS_NEU[Object.keys(L.skills).length]; if(L.gold < p) return; L.gold -= p; L.skills[v] = { stufe:1, extras:[], an:true }; kauf(); },
+  steigere(v){ const s = L.skills[v], p = preisStufe(s.stufe); if(L.gold < p) return; L.gold -= p; s.stufe++; kauf(); },
+  extra(v){ const [k, x] = v.split('|'), p = SKILLS[k].extras[x].preis; if(L.gold < p) return; L.gold -= p; L.skills[k].extras.push(x); kauf(); },
+  schalte(v){ L.skills[v].an = !L.skills[v].an; berechne(); zeigeHeld('skills'); },
+  talent(v){ if(!L.punkte) return; L.punkte--; L.talente[v] = tal(v)+1; berechne(); klang.gold(); zeigeHeld('talente'); },
+  vergiss(){ if(L.gold < 50) return; L.gold -= 50; for(const k in L.talente) L.punkte += L.talente[k]; L.talente = {}; berechne(); zeigeHeld('talente'); },
+  ton(){ stumm = !stumm; speicher.setz('tw-stumm', stumm); zeigeHeld('pause'); },
+  ende(){ sichere(); vorfuehrung(); modus = 'start'; vorfuehrung(); zeigeStart(); },
+  tiefer(){ zu(); naechsteEbene(); }
+};
+function kauf(){ berechne(); klang.gold(); zeigeHeld('skills'); }
+function setzeFort(l){ if(l?.v !== 1) return; L = l; S = null; P.hp = l.hp; berechne(); modus = 'spiel'; betrete(L.ort); zu(); }
+function tonAn(){ try{ audio ||= new AudioContext(); audio.resume(); }catch{} }
+huelle.addEventListener('click', e => { const k = e.target.closest('[data-a]'); if(k && !k.disabled) tu[k.dataset.a](k.dataset.v); });
+$('heldB').onclick = () => { tonAn(); zeigeHeld(); }; $('mini').style.pointerEvents = 'auto'; $('mini').onclick = () => zeigeHeld('karte');
+function taste(e){
+  if(e.repeat || modus !== 'spiel' || e.ctrlKey || e.metaKey) return;
+  if(art === 'buch'){ if(/^[1-9]$/.test(e.key) && B && !B.fertig){ const k = tafel.querySelectorAll('.antw button')[e.key-1]; k && !k.disabled && k.click(); } if(e.key === 'Escape' && !B) zu(); return; }
+  if(art === 'held'){ if((e.code === 'KeyE' || e.code === 'KeyM' || e.key === 'Escape') && !B && tafel.querySelector('[data-a=zu]')) zu(); return; }
+  if(e.code === 'KeyE' || e.key === 'Escape') zeigeHeld(e.key === 'Escape' ? 'pause' : undefined); if(e.code === 'KeyM') zeigeHeld('karte');
+}
+addEventListener('keydown', e => { if(e.key === 'Enter' && art === 'buch' && e.target.tagName !== 'BUTTON'){ e.preventDefault(); tafel.querySelector('.haupt')?.click(); } });
+document.addEventListener('visibilitychange', () => { if(document.hidden && modus === 'spiel'){ sichere(); if(!pause && R.aktiv) zeigeHeld('pause'); } });
+
+/* ---------- Los ---------- */
+let alt = 0;
+function lauf(t){ requestAnimationFrame(lauf); const dt = Math.min(.045, (t-alt)/1000||0); alt = t;
+  if(!pause && !(modus === 'start' && ruhigeBilder && zeit > 4)){ schritt(dt); if((sagT -= dt) < 0) $('hinweis').textContent = ''; }
+  if((hudT -= dt) < 0){ hudT = .1; hud(); } male(); }
+async function start(d){
+  FRAGEN = await (await fetch('fragen.json')).json(); const ids = FRAGEN.themen.map(t => t.id), h = location.hash.slice(1).split('-').filter(t => ids.includes(t));
+  wahl.themen = h.length ? h : speicher.hol('tw-themen', ids).filter(t => ids.includes(t)); if(!wahl.themen.length) wahl.themen = ids;
+  modus = 'start'; vorfuehrung(); if(!window.TEST) for(let i=0;i<150;i++) schritt(.033); zeigeStart(); if(d?.L) setzeFort(d.L); requestAnimationFrame(lauf);
+}
+{ const hot = window.claude?.hot; hot?.snapshot?.(() => modus === 'spiel' ? { L:JSON.parse(JSON.stringify(stand())) } : {});
+  const los = d => start(d).catch(() => { tafel.innerHTML = '<h2>Die Fragen konnten nicht geladen werden</h2><p>Bitte lade die Seite neu.</p>'; });
+  hot?.ready ? hot.ready(los) : los(hot?.data ?? {}); }
