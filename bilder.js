@@ -202,6 +202,7 @@ function KOPF(c, st, z, w){
   if(q === 'helm'){ form(c, 'M-14 -72 Q-16 -105 7 -106 Q30 -104 28 -72 L22 -70 L20 -84 L10 -87 L10 -70 L7 -70 L6 -87 L-5 -84 L-7 -66Z', '#a9bccb', '#33444f', '#ffffff', 4, 4); form(c, `M4 -104 Q${-14-z*.5} ${-126+w} ${-32-z} ${-106+w} Q-16 -108 -8 -96Z`, st.s, misch(st.s, '#04090c', .5), misch(st.s, '#ffffff', .5), 3, 3); }
 }
 const WAFFE = {
+  krug(c){ form(c, 'M-9 -16 L9 -16 L8 6 L-8 6Z', '#c88a4a', '#5a3214', '#ffd8a0', 2, 2); linie(c, 'M9 -12 Q18 -10 16 -3 Q14 2 8 1', '#8a5a2a', 3); form(c, 'M-10 -16 Q-10 -23 -4 -21 Q0 -26 4 -21 Q11 -22 10 -15Z', '#fff6e0', '#d8c8a0', null, 1, 1); },
   stab(c, f){ form(c, 'M-2.500 16 L-2.500 -46 L2.500 -46 L2.500 16Z', '#7a5230', '#2e1a0c', '#d8a468', 1, 1); form(c, 'M-3 -44 Q-15 -52 -9 -66 Q-6 -56 0 -55 Q6 -56 9 -66 Q15 -52 3 -44Z', '#e8b84a', '#7d5410', '#fff0b8', 2, 2); leucht(c, 0, -63, 6, f); },
   bogen(c, f){ linie(c, 'M-6 -42 L-6 34', '#e8e2d0', 1.4); form(c, 'M-6 -44 Q16 -30 11 -4 Q16 22 -6 36 Q8 20 5 -4 Q8 -28 -6 -44Z', '#9a6236', '#3e2410', '#f0c08a', 2, 2); linie(c, 'M-14 -4 L16 -4', '#d8c8a0', 2.4); leucht(c, 18, -4, 3, f); },
   hammer(c, f, r){ form(c, 'M-2.500 16 L-2.500 -34 L2.500 -34 L2.500 16Z', '#7a5230', '#2e1a0c', '#d8a468', 1, 1); form(c, 'M-17 -50 L15 -52 L18 -44 L15 -32 L-17 -34Z', '#93a6b2', '#2c3a44', '#ffffff', 4, 4); riss(c, 'M-10 -42 L-3 -45 L2 -39 L10 -43', f, 2); },
@@ -213,7 +214,7 @@ const WAFFE = {
 };
 // Mithelden vorgezeichnet: Bild 0 bis 5 laufen, 6 steht
 const TEAMBILD = {};
-function teamLeinwand(id, i){ return (TEAMBILD[id] ||= [])[i] ||= (() => { const l = leinwand(240, 240), g = l.getContext('2d'); g.scale(2, 2); maleHeld(g, 62, 100, i === 6 ? 1.1 : i/6*6.283/11, i < 6, 1, {}, TEAM[id].stil); return l; })(); }
+function teamLeinwand(id, i){ return (TEAMBILD[id] ||= [])[i] ||= (() => { const l = leinwand(240, 240), g = l.getContext('2d'); g.scale(2, 2); maleHeld(g, 62, 100, i === 6 ? 1.1 : i/6*6.283/11, i < 6, 1, {}, (TEAM[id] || LEUTE[id]).stil); return l; })(); }
 
 // Held: wird live gezeichnet, damit Schal und Umhang mitschwingen.
 // aus: Rang je Ausrüstungsplatz (0 bis 4). Angelegte Items sieht man an ihm, ab Rang 3 leuchten sie.

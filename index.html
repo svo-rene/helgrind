@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Tiefenwissen</title>
-<meta name="claude:search" content="Tiefenwissen ist ein Dungeon-Actionspiel im Browser: Man läuft und weicht per Dash aus, 20 Skills zünden von selbst und bilden Kombis. Räume mit Monsterhorden, Elitegegnern, Minibossen und Bossen lassen unbekannte Ausrüstung fallen. Mit richtigen Antworten auf Fragen untersucht, verbessert und schmiedet man sie bis zur legendären Stufe. Wählbar sind Klasse 6 bis 10 und Themen aus Informatik, Mathe und Physik. Lernspiel, Roguelite, ARPG, Quiz.">
+<meta name="claude:search" content="Tiefenwissen ist ein Dungeon-Actionspiel im Browser: Man läuft und weicht per Dash aus, 20 Skills zünden von selbst und bilden Kombis. Monsterhorden, Minibosse und Bosse lassen unbekannte Ausrüstung fallen. Mit richtigen Antworten auf Fragen untersucht, verbessert und schmiedet man sie. Im Lager helfen Schmied, Hexe und andere. Wählbar sind Klasse 6 bis 10 und Themen aus Informatik, Mathe und Physik. Lernspiel, Roguelite, ARPG, Quiz.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0a0f0e">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -22,6 +22,7 @@
   <div id="rechts"><span id="gold"></span><button id="heldB" type="button">Held<em id="punkt" hidden></em></button></div>
   <div id="boss" hidden><b id="bossN"></b><div class="balken"><i id="bossB"></i></div></div>
   <div id="skills"></div>
+  <button id="paktB" type="button" aria-label="Flüche und Boni" hidden></button>
   <button id="fundB" type="button" hidden></button>
   <button id="dashB" type="button" aria-label="Dash (Leertaste)"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M22 10l16 14-16 14v-8H6v-4h16v-4H10v-4h12z" fill="#edf0df"/></svg><i></i></button>
   <p id="hinweis" aria-live="polite"></p>
@@ -36,6 +37,7 @@
 <script src="spiel.js"></script>
 <script src="zeichnen.js"></script>
 <script src="skillbilder.js"></script>
+<script src="aufgaben.js"></script>
 <script src="tafeln.js"></script>
 </body>
 </html>

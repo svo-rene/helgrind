@@ -110,7 +110,7 @@ const TALENTE = [
     T_('spreng','Sprengmeister','bombe',1,{},{flaeche:-.1},'Explosionen machen 2,5-mal so viel Schaden'),
     T_('roh','Rohe Kraft','faust',1,{},{schaden:.3},'','Deine Treffer entzünden, bremsen und schocken nicht mehr'),
     T_('rausch','Goldrausch','muenze',1,{},{},'1 % mehr Schaden je 40 Gold, das du behältst, höchstens 50 %','Skillstufen kosten 20 % mehr'),
-    T_('fluch','Fluchjäger','totenkopf',1,{},{},'45 % mehr Schaden in verfluchten Räumen','8 % weniger in allen anderen') ] },
+    T_('fluch','Fluchjäger','totenkopf',1,{},{},'9 % mehr Schaden je Fluch, höchstens 72 %','8 % weniger ohne Fluch') ] },
   { k:[
     T_('spaeh','Falkenauge','lupe',3,{flaeche:.04,krit:.03}),
     T_('rausch3','Blutrausch','tropfen',3,{takt:.05,schaden:.03}),
@@ -233,8 +233,19 @@ const LEGENDEN = {
 const EBENEN = [
   { name:'Katakomben', boss:'Der Knochenkönig', boden:['#2b3833','#25312d','#303e38'], fuge:'#19221f', wand:'#4d5f56', wandO:'#6d8276', wandS:'#2f3d37', licht:'#ffb26b' },
   { name:'Gletschergruft', boss:'Das Gletscherherz', boden:['#2c4048','#263940','#334a52'], fuge:'#18262b', wand:'#5b7f8a', wandO:'#8cb4bd', wandS:'#365059', licht:'#a9ecff' },
-  { name:'Glutkern', boss:'Der Aschefürst', boden:['#3c2925','#34231f','#46302a'], fuge:'#1f1210', wand:'#74483a', wandO:'#a0654e', wandS:'#472a22', licht:'#ff8a4a' }
+  { name:'Glutkern', boss:'Der Aschefürst', boden:['#3c2925','#34231f','#46302a'], fuge:'#1f1210', wand:'#74483a', wandO:'#a0654e', wandS:'#472a22', licht:'#ff8a4a' },
+  // Nur im Endlosmodus. bild: welcher der drei Bosse dahintersteckt
+  { name:'Versunkener Tempel', boss:'Der ertrunkene König', bild:0, boden:['#1f3d42','#1a353a','#27474b'], fuge:'#102428', wand:'#3f7a74', wandO:'#63a596', wandS:'#24504e', licht:'#8dffe0' },
+  { name:'Kristallmine', boss:'Das Herz der Mine', bild:1, boden:['#352c48','#2e263f','#3e3454'], fuge:'#1c1629', wand:'#66508a', wandO:'#9478bd', wandS:'#3f305a', licht:'#e2a8ff' },
+  { name:'Pilzgarten', boss:'Der Moderfürst', bild:2, boden:['#33402a','#2b3723','#3c4931'], fuge:'#1b2415', wand:'#6d5a3a', wandO:'#97824f', wandS:'#433722', licht:'#c8ff7a' },
+  { name:'Sternwarte', boss:'Der gefallene Stern', bild:1, boden:['#262c4a','#20253f','#2e3557'], fuge:'#141829', wand:'#4a5590', wandO:'#7684c4', wandS:'#2c345e', licht:'#fff0a8' }
 ];
+// Besondere Räume ab Ebene 2. Der Name steht an der Tür, wenn man näher kommt.
+const EREIGNIS = {
+  nebel:{ n:'Dunkelheit', t:'Du siehst nur, was nah bei dir ist.' }, meteor:{ n:'Steinschlag', t:'Von der Decke fallen Felsen. Achte auf den Boden!' },
+  ueberfall:{ n:'Hinterhalt', t:'Alle Monster kommen auf einmal, dafür sind es weniger.' }, riesen:{ n:'Riesenreich', t:'Hier sind alle Monster riesig, dafür sind es weniger.' },
+  schatz:{ n:'Goldrausch', t:'Drei Goldkobolde sind hier. Fang sie, bevor sie entkommen!' }, eile:{ n:'Wettlauf', t:'Räumst du den Raum in 60 Sekunden, bekommst du einen Fund mehr.' }
+};
 const LAGER = { name:'Lager', boden:['#4a3426','#432e21','#52392a'], fuge:'#2b1c13', wand:'#6b4a33', wandO:'#8d6546', wandS:'#40291b', licht:'#ffd48a' };
 const TIEFE_JE_EBENE = 6;                              // so viel stärker werden Gegner von Ebene zu Ebene
 // Boni der Elitegegner. Je tiefer der Raum, desto mehr davon trägt einer gleichzeitig (1 bis 3).
@@ -291,12 +302,24 @@ const GEGNERTIPP = {
 };
 // Räume: Anzahl der Funde, ihre Startfarbe und wie oft man sie aufwerten darf
 const BEUTE = { kampf:{ n:1, ab:0, mal:3 }, elite:{ n:1, ab:1, mal:5 }, mini:{ n:1, ab:2, mal:10 }, boss:{ n:2, ab:2, mal:10 } };
-// Flüche machen einen Raum freiwillig schwerer, der Lohn dafür steht daneben
+// Flüche und Boni gibt es nur zusammen, höchstens einmal je Raum. Beide bleiben und stapeln sich, bis man besiegt wird. n ist die Anzahl.
 const FLUCH = {
-  eile:'Monster sind 30 % schneller', wucht:'Monster machen 50 % mehr Schaden', zaeh:'Monster haben 50 % mehr Leben', masse:'60 % mehr Monster',
-  elite:'Vier zusätzliche Elitegegner', traege:'Dein Dash lädt dreimal so langsam', wunde:'Nichts heilt dich in diesem Raum'
+  eile:n => `Monster sind ${Math.min(80, 10*n)} % schneller`, wucht:n => `Monster machen ${20*n} % mehr Schaden`, zaeh:n => `Monster haben ${25*n} % mehr Leben`, masse:n => `${20*n} % mehr Monster`,
+  elite:n => n > 1 ? `${n} zusätzliche Elitegegner je Raum` : 'Ein zusätzlicher Elitegegner je Raum', traege:n => `Dein Dash lädt ${35*n} % langsamer`, wunde:n => `Heilung wirkt ${Math.round(100*(1-.75**n))} % schwächer`
 };
-const LOHN = { farbe:'Der Fund startet eine Farbe höher', fund:'Ein Fund mehr', mal:'Der Fund hat drei Aufwertungen mehr', gold:'Ein großer Beutel Gold', stufe:'Eine Skillstufe gratis' };
+const LOHN = {
+  farbe:n => `${40*n} % Chance, dass Funde eine Farbe höher starten`, fund:n => `${30*n} % Chance auf einen weiteren Fund`, mal:n => n > 1 ? `Funde haben ${n} Aufwertungen mehr` : 'Funde haben eine Aufwertung mehr',
+  gold:n => `${25*n} % mehr Gold`, xp:n => `${20*n} % mehr XP`, schaden:n => `${12*n} % mehr Schaden`
+};
+// Leute, die nach und nach ins Lager kommen. ab: wann, seite: was man bei ihnen macht, wo: Platz im Lager
+const LEUTE = {
+  kaja:{ name:'Kaja', art:'Fechtmeisterin', seite:'skills', ab:l => l.geschafft >= 1, wo:[.16,.3], f:'#ff8a6a', text:'Dein Skill gefällt mir. Mit Gold bringe ich ihn auf die nächste Stufe, und bei jeder Stufe suchst du dir eine Verbesserung aus.', geschenk:'Die erste Stufe schenke ich dir.', stil:{ u:'#7a2a3a', k:'#b04a3a', s:'#ffd86a', kopf:'zopf', h:'#5a2a1a', haut:'#f0c8a4', waffe:'schwert' } },
+  anselm:{ name:'Anselm', art:'Einsiedler', seite:'talente', ab:l => l.geschafft >= 2, wo:[.84,.3], f:'#8fe3a8', text:'Mit jedem Level bekommst du einen Talentpunkt. Verteile ihn im Baum. Manche Ebenen verlangen eine echte Entscheidung.', stil:{ u:'#3a5a34', k:'#5a7a44', s:'#d8c88a', kopf:'hut', h:'#e8e4d8', haut:'#e8bc94', waffe:'stab', f:'#8fe36a' } },
+  frieda:{ name:'Frieda', art:'Gelehrte', seite:'funde', ab:l => l.geschafft >= 3, wo:[.32,.2], f:'#8fb8ff', text:'So viele Funde! Such dir aus, welche ich zusammen untersuchen soll. Jede Antwort zählt dann für alle auf einmal, im Guten wie im Schlechten.', stil:{ u:'#2a4a8a', k:'#4a6ab0', s:'#f0e4c0', kopf:'lang', h:'#c8853a', haut:'#f4d0b0', waffe:'buch', f:'#6ab0ff' } },
+  rosa:{ name:'Rosa', art:'Wirtin', seite:'team', ab:l => l.geschafft >= 5, wo:[.68,.2], f:'#ff9ac0', text:'Bei mir sitzen Helden, die Arbeit suchen. Heuere sie an, gib ihnen einen Skill und eine Aura, dann kämpfen sie neben dir.', geschenk:'Den ersten bezahle ich: 80 Gold für dich.', stil:{ u:'#8a3a5a', k:'#c85a7a', s:'#f4ecd8', kopf:'zopf', h:'#a83a1a', haut:'#d8a07a', waffe:'krug' } },
+  oskar:{ name:'Oskar', art:'Schmied', seite:'schmiede', ab:l => l.geschafft >= 7, wo:[.16,.78], f:'#ffb04a', text:'Bring mir deine Ausrüstung. Ich verstärke sie, verschmelze zwei Items zu einem oder setze eine legendäre Kraft um. Dafür brauche ich Gold und eine richtige Antwort.', stil:{ u:'#4a3a34', k:'#7a5a3a', s:'#a84a2a', kopf:'bart', h:'#3a2a24', haut:'#c88a5a', waffe:'hammer', f:'#ffb04a' } },
+  morla:{ name:'Morla', art:'Hexe', seite:'flueche', ab:l => l.ebene >= 2, wo:[.84,.78], f:'#c98aff', text:'Vor manchen Räumen biete ich dir ab jetzt einen Fluch an, zusammen mit einem Bonus. Beides bleibt und wird immer mehr, bis dich etwas besiegt. Dann ist alles weg.', stil:{ u:'#3a1a5a', k:'#5a2a8a', s:'#8fe36a', kopf:'hut', h:'#e8e4f4', haut:'#a8b88a', waffe:'stab', f:'#c86aff' } }
+};
 // Schreine wirken kurz, sobald man sie im Kampf berührt
 const SCHREIN = {
   zorn:{ name:'Schrein des Zorns', text:'+80 % Schaden', f:'#ff5a4a', t:20, w:{ schaden:.8 } }, raserei:{ name:'Schrein der Raserei', text:'+60 % Angriffstempo', f:'#ffb640', t:20, w:{ takt:.6 } },

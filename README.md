@@ -2,14 +2,17 @@
 
 Dungeon-Lernspiel im Browser. Du läufst und weichst aus, die Skills kämpfen von allein. Mit der Leertaste oder dem Pfeilknopf machst du einen kurzen Dash.
 
-- **Räume** sind immer Kämpfe: große Rudel, Elitegegner, Minibosse und am Ende der Ebene ein Boss. Manche Räume bieten einen Fluch mit Belohnung oder einen Schrein. Geräumte Räume lassen sich wiederholen.
+- **Räume** sind immer Kämpfe: große Rudel, Elitegegner, Minibosse und am Ende der Ebene ein Boss. In manchen steht ein Schrein, ab Ebene 2 haben einige eine Besonderheit wie Dunkelheit oder Steinschlag. Geräumte Räume lassen sich wiederholen.
 - **Funde** sind unbekannt. Eine richtige Antwort zeigt, was es ist. Danach lässt sich das Item mit weiteren Fragen bis Legendär aufwerten, normale Funde dreimal, Funde von Minibossen und Bossen öfter. Nach einer falschen Antwort ist mit dem Aufwerten Schluss.
+- **Alles auf einmal untersuchen**: Bei der Gelehrten im Lager zählt jede Antwort für alle ausgewählten Funde.
+- **Lager**: Fechtmeisterin (Skills), Einsiedler (Talente), Gelehrte (gemeinsames Untersuchen), Wirtin (Team), Schmied und Hexe (Flüche) kommen nach und nach dazu. Erst wenn man sie anspricht, ist ihr Bereich frei.
+- **Flüche**: höchstens einmal je Raum wählbar, immer zusammen mit einem Bonus. Beide stapeln sich und gelten, bis man besiegt wird.
 - **Schmiede**: Items verstärken, legendäre Kräfte übertragen oder zwei Items verschmelzen. Beim Verschmelzen zerstört eine falsche Antwort beide.
 - **Skills**: vier Reihen mit je fünf Skills, ohne Obergrenze steigerbar, mit Verbesserungen zur Wahl und Kombinationen.
 - **Talente**: ein Baum. Ebenen mit Werten wechseln sich mit Ebenen ab, in denen man nur ein oder zwei starke Talente nehmen darf. Die Wahl hängt nie von früheren Talenten ab.
 - **Mithelden**: acht Helden zum Anheuern. Jeder trägt einen Support-Skill und eine Aura, die man frei vergibt und mit Gold ausbaut. Bis zu fünf Teamplätze gibt es ebenfalls für Gold.
-- **Endlosmodus**: Nach der dritten Ebene geht es mit stärkeren Gegnern und immer neuen Bossen weiter.
-- Wer besiegt wird, wacht im Lager auf und behält alles.
+- **Endlosmodus**: Nach der dritten Ebene geht es in sieben Welten weiter. Bosse lernen Angriffe voneinander, und jede Ebene hat feste Flüche.
+- Wer besiegt wird, wacht im Lager auf und behält alles außer Flüchen und Boni.
 - Gebaut für das Handy, hoch und quer. Am Rechner geht es mit den Pfeiltasten oder WASD.
 
 ## Starten
@@ -35,7 +38,9 @@ Alles steht in `fragen.json`. Ein neues Thema kommt in die Liste `themen`, seine
 | `zahl` | `loesung`, wahlweise `einheit` und `toleranz` |
 | `reihenfolge` | `teile` in richtiger Reihenfolge |
 
-Überall möglich: `code` für einen abgesetzten Block. Pflicht: `frage` und `erklaerung`.
+Überall möglich: `code` für einen abgesetzten Block. Bei `auswahl` erklärt `irrtum` den Denkfehler hinter einer Falschantwort, zum Beispiel `{"1": "Du hast …"}`. Pflicht: `frage` und `erklaerung`.
+
+Aufgaben mit immer neuen Zahlen stehen als Vorlagen in `aufgaben.js`.
 Mit `#klasse9-sql-ki` am Ende der Adresse sind Klasse und Themen vorausgewählt.
 
 ## Dateien
@@ -45,5 +50,6 @@ Mit `#klasse9-sql-ki` am Ende der Adresse sind Klasse und Themen vorausgewählt.
 - `gegner.js`: Verhalten der Gegner
 - `spiel.js`: Spiellogik, Karte, Bosse, Team
 - `zeichnen.js`, `skillbilder.js`, `bilder.js`: Grafik
+- `aufgaben.js`: Vorlagen für Rechen- und Codeaufgaben mit Zufallszahlen
 - `tafeln.js`: Fragen, Funde, Schmiede, Heldentafel, Startbild
 - `schrift/`: Alegreya Sans und Grenze Gotisch, beide unter der SIL Open Font License
