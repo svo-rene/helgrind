@@ -2,13 +2,15 @@
 
 Dungeon-Lernspiel im Browser. Du läufst und weichst aus, die Skills kämpfen von allein. Mit der Leertaste oder dem Pfeilknopf machst du einen kurzen Dash.
 
-- **Monsterräume** geben XP für Talente, manchmal auch Gold.
-- **Bibliotheken** stellen Fragen und geben dafür Items und Gold.
-- **Gold** steigert Skills und wechselt sie. Es gibt vier Reihen mit je fünf Skills, frei ab Level 1, 5, 11 und 18. Pro Reihe ist einer aktiv, je Stufe wählt man eine Verbesserung.
-- **Ausrüstung** hat elf Plätze. Vor jeder Wahl zeigt das Spiel, welche Werte besser (▲) und welche schlechter (▼) werden.
-- **Elitegegner** tragen bis zu drei zufällige Boni (`ELITEN`), ganze Rudel manchmal einen.
-- Jede Ebene ist eine Karte aus verbundenen Räumen. Geräumte Monsterräume lassen sich am Gong wiederholen.
-- Wer besiegt wird, wacht in der Bibliothek auf und behält alles.
+- **Räume** sind immer Kämpfe: große Rudel, Elitegegner, Minibosse und am Ende der Ebene ein Boss. Manche Räume bieten einen Fluch mit Belohnung oder einen Schrein. Geräumte Räume lassen sich wiederholen.
+- **Funde** sind unbekannt. Eine richtige Antwort zeigt, was es ist. Danach lässt sich das Item mit weiteren Fragen bis Legendär aufwerten, normale Funde dreimal, Funde von Minibossen und Bossen öfter. Nach einer falschen Antwort ist mit dem Aufwerten Schluss.
+- **Schmiede**: Items verstärken, legendäre Kräfte übertragen oder zwei Items verschmelzen. Beim Verschmelzen zerstört eine falsche Antwort beide.
+- **Skills**: vier Reihen mit je fünf Skills, ohne Obergrenze steigerbar, mit Verbesserungen zur Wahl und Kombinationen.
+- **Talente**: ein Baum. Ebenen mit Werten wechseln sich mit Ebenen ab, in denen man nur ein oder zwei starke Talente nehmen darf. Die Wahl hängt nie von früheren Talenten ab.
+- **Mithelden**: acht Helden zum Anheuern. Jeder trägt einen Support-Skill und eine Aura, die man frei vergibt und mit Gold ausbaut. Bis zu fünf Teamplätze gibt es ebenfalls für Gold.
+- **Endlosmodus**: Nach der dritten Ebene geht es mit stärkeren Gegnern und immer neuen Bossen weiter.
+- Wer besiegt wird, wacht im Lager auf und behält alles.
+- Gebaut für das Handy, hoch und quer. Am Rechner geht es mit den Pfeiltasten oder WASD.
 
 ## Starten
 
@@ -38,8 +40,10 @@ Mit `#klasse9-sql-ki` am Ende der Adresse sind Klasse und Themen vorausgewählt.
 
 ## Dateien
 
-- `daten.js`: Talente, Items, Gegner und die Schwierigkeit (`SCHWER`)
+- `daten.js`: Talente, Items, Mithelden, Gegner und die Schwierigkeit (`SCHWER`)
 - `skills.js`: die 20 Skills mit Werten, Verbesserungen und Wirkung
-- `spiel.js`: Spiellogik, Karte, Bosse
+- `gegner.js`: Verhalten der Gegner
+- `spiel.js`: Spiellogik, Karte, Bosse, Team
 - `zeichnen.js`, `skillbilder.js`, `bilder.js`: Grafik
-- `tafeln.js`: Fragen, Heldentafel, Startbild
+- `tafeln.js`: Fragen, Funde, Schmiede, Heldentafel, Startbild
+- `schrift/`: Alegreya Sans und Grenze Gotisch, beide unter der SIL Open Font License
