@@ -36,7 +36,6 @@ Alles steht in `fragen.json`. Ein neues Thema kommt in die Liste `themen`, seine
 | typ | Felder |
 |---|---|
 | `auswahl` | `antworten`, `richtig` (Liste der richtigen Positionen, ab 0; mehrere möglich) |
-| `luecke` | `loesungen` (alle erlaubten Schreibweisen) |
 | `zahl` | `loesung`, wahlweise `einheit` und `toleranz` |
 | `reihenfolge` | `teile` in richtiger Reihenfolge |
 
