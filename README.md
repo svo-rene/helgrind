@@ -3,7 +3,7 @@
 Dungeon-Lernspiel im Browser. Du läufst und weichst aus, die Skills kämpfen von allein. Mit der Leertaste oder dem Pfeilknopf machst du einen kurzen Dash.
 
 - **Räume** sind immer Kämpfe: große Rudel, Elitegegner, Minibosse und am Ende der Ebene ein Boss. In manchen steht ein Schrein, ab Ebene 2 haben einige eine Besonderheit wie Dunkelheit oder Steinschlag. Geräumte Räume lassen sich wiederholen.
-- **Funde** sind unbekannt. Eine richtige Antwort zeigt, was es ist. Danach lässt sich das Item mit weiteren Fragen bis Legendär aufwerten, normale Funde dreimal, Funde von Minibossen und Bossen öfter. Nach einer falschen Antwort ist mit dem Aufwerten Schluss.
+- **Funde** sind unbekannt und werden im Lager untersucht. Ein Knopf führt hin, ein zweiter zurück in den letzten Raum. Eine richtige Antwort zeigt, was es ist. Danach lässt sich das Item mit weiteren Fragen bis Legendär aufwerten, normale Funde dreimal, Funde von Minibossen und Bossen öfter. Nach einer falschen Antwort ist mit dem Aufwerten Schluss.
 - **Alles auf einmal untersuchen**: Bei der Gelehrten im Lager zählt jede Antwort für alle ausgewählten Funde.
 - **Lager**: Fechtmeisterin (Skills), Einsiedler (Talente), Gelehrte (gemeinsames Untersuchen), Wirtin (Team), Schmied und Hexe (Flüche) kommen nach und nach dazu. Erst wenn man sie anspricht, ist ihr Bereich frei.
 - **Flüche**: höchstens einmal je Raum wählbar, immer zusammen mit einem Bonus. Beide stapeln sich und gelten, bis man besiegt wird.
@@ -42,6 +42,8 @@ Alles steht in `fragen.json`. Ein neues Thema kommt in die Liste `themen`, seine
 
 Aufgaben mit immer neuen Zahlen stehen als Vorlagen in `aufgaben.js`.
 Mit `#klasse9-sql-ki` am Ende der Adresse sind Schulart, Klasse, Fach und Lernbereiche vorausgewählt, der Link führt direkt zur Wahl des ersten Skills. In einem Lauf kommen nur Fragen aus einem Fach vor.
+
+Name und Bestenliste liegen nur im Browser (`tw-name`, `tw-liste`), die Punkte stehen in `spiel.js` unter `PUNKTE`.
 
 Die Hinweise im ersten Lauf stehen in `tafeln.js` unter `SCHULE`.
 
