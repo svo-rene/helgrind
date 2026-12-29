@@ -4,6 +4,7 @@ Dungeon-Lernspiel im Browser. Du läufst und weichst aus, die Skills kämpfen vo
 
 - **Räume** sind immer Kämpfe: große Rudel, Elitegegner, Minibosse und am Ende der Ebene ein Boss. In manchen steht ein Schrein, ab Ebene 2 haben einige eine Besonderheit wie Dunkelheit oder Steinschlag. Geräumte Räume lassen sich wiederholen.
 - **Funde** sind unbekannt und werden im Lager untersucht. Ein Knopf führt hin, ein zweiter zurück in den letzten Raum. Eine richtige Antwort zeigt, was es ist. Danach lässt sich das Item mit weiteren Fragen bis Legendär aufwerten, normale Funde viermal, Funde von Minibossen und Bossen öfter. Bleibt die Farbe gleich, steigt die nächste Chance. Auch richtige Antworten in Folge erhöhen sie. Nach einer falschen Antwort ist mit dem Aufwerten Schluss.
+- **Truhe**: Im Lager steht eine Truhe für Ausrüstung, die man weder tragen noch verkaufen will. Sie hat 12 Plätze und lässt sich mit Gold ausbauen. Beim Anlegen kann das alte Item statt in den Verkauf dorthin wandern, Legendäres kommt immer hinein, solange Platz ist.
 - **Alles auf einmal untersuchen**: Bei der Gelehrten im Lager zählt jede Antwort für alle ausgewählten Funde.
 - **Lager**: Fechtmeisterin (Skills), Einsiedler (Talente), Gelehrte (gemeinsames Untersuchen), Wirtin (Team), Schmied und Hexe (Flüche) kommen nach und nach dazu. Erst wenn man sie anspricht, ist ihr Bereich frei.
 - **Bosse** haben drei Gestalten. Nach jedem Drittel ihrer Lebenspunkte verwandeln sie sich und bekommen neue Angriffe, zum Beispiel Knochenkönig, Knochendrache, Totengeist. Dazu kommen Aufgaben: Wachen besiegen, Lichter einsammeln, sich hinter Eisblöcken verstecken oder in die grüne Fläche retten. Grün ist immer sicher.
@@ -30,6 +31,8 @@ Danach `http://localhost:8000` öffnen.
 Alle Themen sind den Lernbereichen der sächsischen Lehrpläne für das Gymnasium zugeordnet (Informatik 2022, Physik in der Fassung von 2026, Mathematik in der Fassung von 2021). Die Stelle steht bei jedem Thema unter `lehrplan`. Chemie und Biologie (beide in der Fassung bis 2025) und Deutsch (Fassung 2022) sind zum Ausprobieren mit den Pflichtbereichen der Klassen 9 und 10 dabei. Geographie folgt dem Lehrplan der Oberschule (Klasse 10, Fassung 2004/2009/2019) und umfasst die Lernbereiche 1 und 2 ohne Wahlbereiche. Projektmanagement hat im Lehrplan keinen eigenen Lernbereich und ist als Zusatz gekennzeichnet.
 
 ## Fragen ergänzen
+
+Die Fragen prüfen Grundlagen, die in jedem Unterricht vorkommen, und fragen sie auf verschiedene Arten ab: Begriff, Beispiel, Fehler finden, ordnen, rechnen. Deutsch kommt ohne bestimmte Werke aus.
 
 Alles steht in `fragen.json`. Ein neues Thema kommt in die Liste `themen`, seine Fragen in `fragen`. `klassen` legt fest, bei welchen Klassen das Thema zur Auswahl steht, zum Beispiel `[9, 10]`. Neue Fächer und Klassen erscheinen dadurch von selbst. `schulart` nennt die Schulart, ohne Angabe gilt `Gymnasium`. `stufe` ist 1 (leicht, AFB I), 2 (mittel, AFB II) oder 3 (schwer). Mit `"vorwahl": false` steht ein Thema zur Auswahl, ist aber nicht angekreuzt. Jede `id` darf nur einmal vorkommen. Die `id` eines Themas besteht nur aus Kleinbuchstaben und Ziffern.
 
