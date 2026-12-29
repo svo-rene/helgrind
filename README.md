@@ -34,11 +34,13 @@ Danach `http://localhost:8000` öffnen.
 
 Alle Themen sind den Lernbereichen der sächsischen Lehrpläne für das Gymnasium zugeordnet (Informatik 2022, Physik in der Fassung von 2026, Mathematik in der Fassung von 2021). Die Stelle steht bei jedem Thema unter `lehrplan`. Chemie und Biologie (beide in der Fassung bis 2025) und Deutsch (Fassung 2022) sind zum Ausprobieren mit den Pflichtbereichen der Klassen 9 und 10 dabei. Geographie folgt dem Lehrplan der Oberschule (Klasse 10, Fassung 2004/2009/2019) und umfasst die Lernbereiche 1 und 2 ohne Wahlbereiche. Projektmanagement hat im Lehrplan keinen eigenen Lernbereich und ist als Zusatz gekennzeichnet.
 
+Der Leistungskurs Informatik (Klasse 11/12, Lehrplan 2022) folgt den Lernbereichen und Seiten von https://informatikinschule.de. Seine Themen beginnen mit `lk` und haben `"schulart": "Leistungskurs"` und `"klassen": [11]`. Die 11 steht dabei für beide Jahre.
+
 ## Fragen ergänzen
 
 Die Fragen prüfen Grundlagen, die in jedem Unterricht vorkommen, und fragen sie auf verschiedene Arten ab: Begriff, Beispiel, Fehler finden, ordnen, rechnen. Deutsch kommt ohne bestimmte Werke aus.
 
-Alles steht in `fragen.json`. Ein neues Thema kommt in die Liste `themen`, seine Fragen in `fragen`. `klassen` legt fest, bei welchen Klassen das Thema zur Auswahl steht, zum Beispiel `[9, 10]`. Neue Fächer und Klassen erscheinen dadurch von selbst. `schulart` nennt die Schulart, ohne Angabe gilt `Gymnasium`. `stufe` ist 1 (leicht, AFB I), 2 (mittel, AFB II) oder 3 (schwer). Mit `"vorwahl": false` steht ein Thema zur Auswahl, ist aber nicht angekreuzt. Jede `id` darf nur einmal vorkommen. Die `id` eines Themas besteht nur aus Kleinbuchstaben und Ziffern.
+Alles steht in `fragen.json`. Ein neues Thema kommt in die Liste `themen`, seine Fragen in `fragen`. `klassen` legt fest, bei welchen Klassen das Thema zur Auswahl steht, zum Beispiel `[9, 10]`. Neue Fächer und Klassen erscheinen dadurch von selbst. `schulart` nennt die Schulart, ohne Angabe gilt `Gymnasium`. `stufe` ist 1 (leicht, AFB I), 2 (mittel, AFB II) oder 3 (schwer). Hat eine Klasse mehr als 12 Themen, werden sie nach `lehrplan` gruppiert angezeigt. Mit `"vorwahl": false` steht ein Thema zur Auswahl, ist aber nicht angekreuzt. Jede `id` darf nur einmal vorkommen. Die `id` eines Themas besteht nur aus Kleinbuchstaben und Ziffern.
 
 | typ | Felder |
 |---|---|
