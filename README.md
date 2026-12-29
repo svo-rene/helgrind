@@ -8,7 +8,8 @@ Dungeon-Lernspiel im Browser. Du läufst und weichst aus, die Skills kämpfen vo
 - **Lager**: Fechtmeisterin (Skills), Einsiedler (Talente), Gelehrte (gemeinsames Untersuchen), Wirtin (Team), Schmied und Hexe (Flüche) kommen nach und nach dazu. Erst wenn man sie anspricht, ist ihr Bereich frei.
 - **Flüche**: höchstens einmal je Raum wählbar, immer zusammen mit einem Bonus. Beide stapeln sich und gelten, bis man besiegt wird.
 - **Schmiede**: Items verstärken, legendäre Kräfte übertragen oder zwei Items verschmelzen. Beim Verschmelzen zerstört eine falsche Antwort beide.
-- **Skills**: vier Reihen mit je fünf Skills, ohne Obergrenze steigerbar, mit Verbesserungen zur Wahl und Kombinationen.
+- **Skills**: vier Reihen mit je fünf Skills, ohne Obergrenze steigerbar. Jeder hat neun eigene Verbesserungen, die sein Verhalten ändern, dazu kommen Werte und Kombinationen.
+- **Karte**: In geräumten Räumen springt man mit einem Tipp in jeden Raum, in dem man schon war.
 - **Talente**: ein Baum. Ebenen mit Werten wechseln sich mit Ebenen ab, in denen man nur ein oder zwei starke Talente nehmen darf. Die Wahl hängt nie von früheren Talenten ab.
 - **Mithelden**: acht Helden zum Anheuern. Jeder trägt einen Support-Skill und eine Aura, die man frei vergibt und mit Gold ausbaut. Bis zu fünf Teamplätze gibt es ebenfalls für Gold.
 - **Endlosmodus**: Nach der dritten Ebene geht es in sieben Welten weiter. Bosse lernen Angriffe voneinander, und jede Ebene hat feste Flüche.
