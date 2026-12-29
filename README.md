@@ -1,4 +1,6 @@
-# Tiefenwissen
+# Helgrind
+
+(früher „Tiefenwissen“) Helgrind ist in der nordischen Sage das Tor zur Unterwelt der Hel.
 
 Dungeon-Lernspiel im Browser. Du läufst und weichst aus, die Skills kämpfen von allein. Mit der Leertaste oder dem Pfeilknopf machst du einen kurzen Dash.
 
