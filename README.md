@@ -3,10 +3,11 @@
 Dungeon-Lernspiel im Browser. Du läufst und weichst aus, die Skills kämpfen von allein. Mit der Leertaste oder dem Pfeilknopf machst du einen kurzen Dash.
 
 - **Räume** sind immer Kämpfe: große Rudel, Elitegegner, Minibosse und am Ende der Ebene ein Boss. In manchen steht ein Schrein, ab Ebene 2 haben einige eine Besonderheit wie Dunkelheit oder Steinschlag. Geräumte Räume lassen sich wiederholen.
-- **Funde** sind unbekannt und werden im Lager untersucht. Ein Knopf führt hin, ein zweiter zurück in den letzten Raum. Eine richtige Antwort zeigt, was es ist. Danach lässt sich das Item mit weiteren Fragen bis Legendär aufwerten, normale Funde dreimal, Funde von Minibossen und Bossen öfter. Nach einer falschen Antwort ist mit dem Aufwerten Schluss.
+- **Funde** sind unbekannt und werden im Lager untersucht. Ein Knopf führt hin, ein zweiter zurück in den letzten Raum. Eine richtige Antwort zeigt, was es ist. Danach lässt sich das Item mit weiteren Fragen bis Legendär aufwerten, normale Funde viermal, Funde von Minibossen und Bossen öfter. Bleibt die Farbe gleich, steigt die nächste Chance. Auch richtige Antworten in Folge erhöhen sie. Nach einer falschen Antwort ist mit dem Aufwerten Schluss.
 - **Alles auf einmal untersuchen**: Bei der Gelehrten im Lager zählt jede Antwort für alle ausgewählten Funde.
 - **Lager**: Fechtmeisterin (Skills), Einsiedler (Talente), Gelehrte (gemeinsames Untersuchen), Wirtin (Team), Schmied und Hexe (Flüche) kommen nach und nach dazu. Erst wenn man sie anspricht, ist ihr Bereich frei.
-- **Flüche**: höchstens einmal je Raum wählbar, immer zusammen mit einem Bonus. Beide stapeln sich und gelten, bis man besiegt wird.
+- **Bosse** haben drei Gestalten. Nach jedem Drittel ihrer Lebenspunkte verwandeln sie sich und bekommen neue Angriffe, zum Beispiel Knochenkönig, Knochendrache, Totengeist.
+- **Flüche**: höchstens einmal je Raum wählbar, immer zusammen mit einem Bonus. Flüche machen die Monster stärker, Boni bringen mehr Gold, XP oder bessere Funde. Beide stapeln sich und gelten, bis man besiegt wird.
 - **Schmiede**: Items verstärken, legendäre Kräfte übertragen oder zwei Items verschmelzen. Beim Verschmelzen zerstört eine falsche Antwort beide.
 - **Skills**: vier Reihen mit je fünf Skills, ohne Obergrenze steigerbar. Jeder hat neun eigene Verbesserungen, die sein Verhalten ändern, dazu kommen Werte und Kombinationen.
 - **Karte**: In geräumten Räumen springt man mit einem Tipp in jeden Raum, in dem man schon war.
