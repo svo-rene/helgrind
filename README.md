@@ -11,6 +11,7 @@ Dungeon-Lernspiel im Browser. Du läufst und weichst aus, die Skills kämpfen vo
 - **Flüche**: höchstens einmal je Raum wählbar, immer zusammen mit einem Bonus. Flüche machen die Monster stärker, Boni bringen mehr Gold, XP oder bessere Funde. Beide stapeln sich und gelten, bis man besiegt wird.
 - **Schmiede**: Items verstärken, legendäre Kräfte übertragen oder zwei Items verschmelzen. Beim Verschmelzen zerstört eine falsche Antwort beide.
 - **Skills**: vier Reihen mit je fünf Skills, ohne Obergrenze steigerbar. Jeder hat neun eigene Verbesserungen, die sein Verhalten ändern, dazu kommen Werte und Kombinationen.
+- **Reichweite** flacht ab: Die ersten Punkte zählen fast voll, danach bringt jeder weitere weniger (`weitung` in `skills.js`). Eigene Effekte werden durchsichtiger, je mehr Bild sie bedecken, und Bodenwarnungen liegen immer darüber.
 - **Karte**: In geräumten Räumen springt man mit einem Tipp in jeden Raum, in dem man schon war.
 - **Talente**: ein Baum. Ebenen mit Werten wechseln sich mit Ebenen ab, in denen man nur ein oder zwei starke Talente nehmen darf. Die Wahl hängt nie von früheren Talenten ab.
 - **Mithelden**: acht Helden zum Anheuern. Jeder trägt einen Support-Skill und eine Aura, die man frei vergibt und mit Gold ausbaut. Bis zu fünf Teamplätze gibt es ebenfalls für Gold.
