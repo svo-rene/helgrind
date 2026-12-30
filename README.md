@@ -66,6 +66,7 @@ Die Hinweise im ersten Lauf stehen in `tafeln.js` unter `SCHULE`.
 - `gegner.js`: Verhalten der Gegner
 - `spiel.js`: Spiellogik, Karte, Bosse, Team
 - `zeichnen.js`, `skillbilder.js`, `bilder.js`: Grafik
+- `musik.js`, `musik/`: Musik. Jedes Stück hat zwei bis drei gleich lange Spuren, die das Spiel je nach Kampf zuschaltet. Noten und Klänge stehen in `tools/musik.py`, das alle MP3s neu ausrechnet (braucht numpy, scipy, numba und ffmpeg). Nichts daran ist gesampelt.
 - `aufgaben.js`: Vorlagen für Rechen- und Codeaufgaben mit Zufallszahlen
 - `tafeln.js`: Fragen, Funde, Schmiede, Heldentafel, Startbild
 - `schrift/`: Alegreya Sans und Grenze Gotisch, beide unter der SIL Open Font License
