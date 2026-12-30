@@ -15,7 +15,7 @@ Dungeon-Lernspiel im Browser. Du läufst und weichst aus, die Skills kämpfen vo
 - **Bosse** haben drei Gestalten. Nach jedem Drittel ihrer Lebenspunkte verwandeln sie sich und bekommen neue Angriffe, zum Beispiel Knochenkönig, Knochendrache, Totengeist. Dazu kommen Aufgaben: Wachen besiegen, Lichter einsammeln, sich hinter Eisblöcken verstecken oder in die grüne Fläche retten. Grün ist immer sicher.
 - **Flüche**: höchstens einmal je Raum wählbar, immer zusammen mit einem Bonus. Flüche machen die Monster stärker, Boni bringen mehr Gold, XP oder bessere Funde. Beide stapeln sich und gelten, bis man besiegt wird.
 - **Schmiede**: Items verstärken, legendäre Kräfte übertragen oder zwei Items verschmelzen. Beim Verschmelzen zerstört eine falsche Antwort beide.
-- **Skills**: vier Reihen mit je sechs Skills, ohne Obergrenze steigerbar. Jeder hat zehn eigene Verbesserungen, die sein Verhalten ändern. Die letzte ist riskant: viel stärker, aber mit einem deutlichen Nachteil. Dazu kommen Werte und Kombis. Jeder Skill hat genau eine Kombi mit jeder anderen Reihe. Bei jeder Stufe stehen drei zur Wahl, immer in verschiedene Richtungen (`RICHTUNG`, `angebot`). Ab Stufe 11 lassen sich eigene Verbesserungen einmal ausbauen (`AUSBAU`).
+- **Skills**: vier Angriffsreihen und eine Schutz-Reihe mit je sechs Skills, ohne Obergrenze steigerbar. Jeder hat zehn eigene Verbesserungen, die sein Verhalten ändern. Die letzte ist riskant: viel stärker, aber mit einem deutlichen Nachteil. Dazu kommen Werte und Kombis. Jeder Skill hat genau eine Kombi mit jeder anderen Angriffsreihe und eine mit der Schutz-Reihe. Dort gibt es sechs Schutz-Skills (ab Level 8). Jeder Skill wächst außerdem mit einem Wert des Helden, zum Beispiel Heiliges Feuer mit Leben (`WAECHST`, `SKAL`). Bei jeder Stufe stehen drei zur Wahl, immer in verschiedene Richtungen (`RICHTUNG`, `angebot`). Ab Stufe 11 lassen sich eigene Verbesserungen einmal ausbauen (`AUSBAU`).
 - **Reichweite** flacht ab: Die ersten Punkte zählen fast voll, danach bringt jeder weitere weniger (`weitung` in `skills.js`). Eigene Effekte werden durchsichtiger, je mehr Bild sie bedecken, und Bodenwarnungen liegen immer darüber.
 - **Karte**: In geräumten Räumen springt man mit einem Tipp in jeden Raum, in dem man schon war.
 - **Talente**: ein Baum. Ebenen mit Werten wechseln sich mit Ebenen ab, in denen man nur ein oder zwei starke Talente nehmen darf. Die Wahl hängt nie von früheren Talenten ab.
@@ -62,7 +62,7 @@ Die Hinweise im ersten Lauf stehen in `tafeln.js` unter `SCHULE`.
 ## Dateien
 
 - `daten.js`: Talente, Items, Mithelden, Gegner und die Schwierigkeit (`SCHWER`)
-- `skills.js`: die 24 Skills mit Werten, Verbesserungen und Wirkung
+- `skills.js`: die 30 Skills mit Werten, Verbesserungen und Wirkung
 - `gegner.js`: Verhalten der Gegner
 - `spiel.js`: Spiellogik, Karte, Bosse, Team
 - `zeichnen.js`, `skillbilder.js`, `bilder.js`: Grafik
