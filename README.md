@@ -5,10 +5,12 @@
 Dungeon-Lernspiel im Browser. Du läufst und weichst aus, die Skills kämpfen von allein. Mit der Leertaste oder dem Pfeilknopf machst du einen kurzen Dash.
 
 - **Räume** sind immer Kämpfe: große Rudel, Elitegegner, Minibosse und am Ende der Ebene ein Boss. In manchen steht ein Schrein, ab Ebene 2 haben einige eine Besonderheit wie Dunkelheit oder Steinschlag. Geräumte Räume lassen sich wiederholen.
-- **Funde** sind unbekannt und werden im Lager untersucht. Ein Knopf führt hin, ein zweiter zurück in den letzten Raum. Eine richtige Antwort zeigt, was es ist. Danach lässt sich das Item mit weiteren Fragen bis Legendär aufwerten. Jede Frage kostet dabei einen Versuch, auch bei einer falschen Antwort. Funde haben vier Versuche, Funde von Minibossen und Bossen fünf. Bleibt die Farbe gleich, steigt die nächste Chance. Auch richtige Antworten in Folge erhöhen sie.
-- **Einstieg**: Auf Ebene 1 sind die ersten sieben Räume leichter (`ANFANG` in `daten.js`), und in den ersten sechs übersteht man je einen tödlichen Treffer. Vor der ersten Frage erklärt das Spiel, wie das Aufwerten geht.
-- **Truhe**: Im Lager steht eine Truhe für Ausrüstung, die man weder tragen noch verkaufen will. Sie hat 12 Plätze und lässt sich mit Gold ausbauen. Beim Anlegen kann das alte Item statt in den Verkauf dorthin wandern, Legendäres kommt immer hinein, solange Platz ist.
-- **Alles auf einmal untersuchen**: Bei der Gelehrten im Lager zählt jede Antwort für alle ausgewählten Funde.
+- **Funde** sind unbekannt und werden im Lager untersucht. Ein Knopf führt hin, ein zweiter zurück in den letzten Raum. Eine richtige Antwort zeigt, was es ist. Danach lässt sich das Item mit weiteren Fragen bis Legendär aufwerten. Jede Frage kostet dabei einen Versuch, auch bei einer falschen Antwort. Funde haben vier Versuche, Funde von Minibossen und Bossen fünf. Bleibt die Farbe gleich, steigt die nächste Chance. Auch richtige Antworten in Folge erhöhen sie, auf Orange zählt beides nur halb. Bei 75 % richtigen Antworten sind es ein bis zwei Legendäre je Ebene.
+- **Einstieg**: Auf Ebene 1 sind die ersten Räume leichter (`ANFANG` in `daten.js`), und in den ersten zehn übersteht man je einen tödlichen Treffer. Ab dem siebten rettet das mit weniger Leben. Vor der ersten Frage erklärt das Spiel, wie das Aufwerten geht.
+- **Schwierigkeit**: Auf Ebene 2 und 3 wird ab dem vierten Raum jeder weitere etwas schwerer (`ANSTIEG`). Bosse halten auch gegen starke Helden so lange durch, dass man ihre Angriffe sieht (`DECKEL`). Nach einer Niederlage ist derselbe Raum etwas leichter. Ab dem fünften Fluch werden alle Monster zusätzlich stärker (`FLUCHLAST`).
+- **Lernstand**: Unter „Fragen“ und am Ende steht je Thema, wie viele Antworten richtig waren, das Schwächste zuerst. Falsch beantwortete Fragen kommen nach etwa zehn anderen wieder.
+- **Truhe**: Im Lager steht eine Truhe für Ausrüstung, die man weder tragen noch verkaufen will. Sie hat 12 Plätze und lässt sich mit Gold ausbauen. Beim Anlegen kann das alte Item statt in den Verkauf dorthin wandern, Legendäres kommt immer hinein. Ist sie voll, liegt es wieder bei den Funden.
+- **Alles auf einmal untersuchen**: Bei der Gelehrten im Lager zählt jede Antwort für alle ausgewählten Funde, höchstens sechs.
 - **Lager**: Fechtmeisterin (Skills), Einsiedler (Talente), Gelehrte (gemeinsames Untersuchen), Wirtin (Team), Schmied und Hexe (Flüche) kommen nach und nach dazu. Erst wenn man sie anspricht, ist ihr Bereich frei.
 - **Bosse** haben drei Gestalten. Nach jedem Drittel ihrer Lebenspunkte verwandeln sie sich und bekommen neue Angriffe, zum Beispiel Knochenkönig, Knochendrache, Totengeist. Dazu kommen Aufgaben: Wachen besiegen, Lichter einsammeln, sich hinter Eisblöcken verstecken oder in die grüne Fläche retten. Grün ist immer sicher.
 - **Flüche**: höchstens einmal je Raum wählbar, immer zusammen mit einem Bonus. Flüche machen die Monster stärker, Boni bringen mehr Gold, XP oder bessere Funde. Beide stapeln sich und gelten, bis man besiegt wird.
@@ -51,7 +53,7 @@ Alles steht in `fragen.json`. Ein neues Thema kommt in die Liste `themen`, seine
 Überall möglich: `code` für einen abgesetzten Block. Bei `auswahl` erklärt `irrtum` den Denkfehler hinter einer Falschantwort, zum Beispiel `{"1": "Du hast …"}`. Pflicht: `frage` und `erklaerung`.
 
 Aufgaben mit immer neuen Zahlen stehen als Vorlagen in `aufgaben.js`.
-Mit `#klasse9-sql-ki` am Ende der Adresse sind Schulart, Klasse, Fach und Lernbereiche vorausgewählt, der Link führt direkt zur Wahl des ersten Skills. In einem Lauf kommen nur Fragen aus einem Fach vor.
+Mit `#klasse9-sql-ki` am Ende der Adresse sind Schulart, Klasse, Fach und Lernbereiche vorausgewählt, der Link führt direkt zur Wahl des ersten Skills. Diesen Link kopiert auch der Knopf bei den Lernbereichen. In einem Lauf kommen nur Fragen aus einem Fach vor.
 
 Name und Bestenliste liegen nur im Browser (`tw-name`, `tw-liste`), die Punkte stehen in `spiel.js` unter `PUNKTE`.
 
